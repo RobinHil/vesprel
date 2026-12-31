@@ -31,8 +31,14 @@ interface Installer {
  * install apps, and goes on once it is given.
  */
 class AckpineInstaller(private val context: Context) : Installer {
+    private var previous: Session<InstallFailure>? = null
+
     override fun install(apk: File, committed: () -> Unit, answer: (InstallResult) -> Unit) {
+        // An installation whose confirmation was left keeps its copy of the APK in Android until it
+        // is cancelled. Cancelling one that ended does nothing.
+        previous?.cancel()
         val session = PackageInstaller.getInstance(context).createSession(installParameters(apk))
+        previous = session
         val subscriptions = DisposableSubscriptionContainer()
         session.addStateListener(subscriptions) { _, state ->
             if (state == Session.State.Committed) committed()
