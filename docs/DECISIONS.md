@@ -274,7 +274,7 @@ An extra tap is fine if it makes things more solid.
 
 ## D022: Passkeys go through the phone's password manager
 
-- Date: 2026-12-31, status: proposed
+- Date: 2026-12-31, status: accepted
 - Context: the Google Play services API for browsers serves only those of its
   own list (https://wiki.mozilla.org/Security/Web_Authentication), and rejects
   Vesprel on the phone. Android's Credential Manager lets an app ask for a
