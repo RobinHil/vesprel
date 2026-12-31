@@ -334,8 +334,8 @@ and the usual port (D020):
 - `accounts.` and `consent.` followed by google.com or one of Google's country
   domains (the list of https://www.google.com/supported_domains, copied in the
   code);
-- the same domains, bare or with `www.`, for the paths under `/accounts/` and
-  `/sorry/` only.
+- the same domains, bare or with `www.`, and ipv4.google.com and
+  ipv6.google.com, for the paths under `/accounts/` and `/sorry/` only.
 
 Every other http or https page opens in the phone's browser, and the page in
 Vesprel stays as it was. YouTube's `/redirect` page is skipped: the browser gets

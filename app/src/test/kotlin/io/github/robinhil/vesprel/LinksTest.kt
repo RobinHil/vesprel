@@ -70,7 +70,11 @@ class LinksTest {
             "http://youtube.com/redirect?q=https%3A%2F%2Fexample.org%2F",
             "https://m.youtube.com/redirect/?q=https%3A%2F%2Fexample.org%2F",
             "https://youtube.com//redirect",
-            "https://youtube.com/%72edirect?q=https%3A%2F%2Fexample.org%2F"
+            "https://youtube.com/%72edirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/./redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/a/../redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/%2E/redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/a/%2e%2E/redirect?q=https%3A%2F%2Fexample.org%2F"
         )
     }
 

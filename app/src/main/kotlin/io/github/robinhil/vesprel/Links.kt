@@ -31,7 +31,10 @@ private val PAGE_HOSTS: Set<String> = buildSet {
 }
 
 /** On the search hosts of Google, only these paths belong to an account: the rest leaves. */
-private val SEARCH_HOSTS = GOOGLE_DOMAINS.flatMap { listOf(it, "www.$it") }.toSet()
+private val SEARCH_HOSTS: Set<String> =
+    GOOGLE_DOMAINS.flatMap { listOf(it, "www.$it") }.toSet() +
+        // Google also serves its "unusual traffic" page from these.
+        setOf("ipv4.google.com", "ipv6.google.com")
 private val ACCOUNT_PATHS = listOf("/accounts/", "/sorry/")
 
 private val WEB_SCHEME = Regex("^https?:", RegexOption.IGNORE_CASE)
@@ -47,7 +50,9 @@ fun youtubeAddress(address: String): String? {
     val uri = webAddress(address) ?: return null
     val host = uri.host.lowercase(Locale.ROOT)
     if (host !in YOUTUBE_HOSTS) return null
-    // Another app must not use Vesprel to reach another site.
+    // Another app must not use Vesprel to reach another site. The engine resolves dot segments,
+    // which would hide the path checked here: no page of YouTube is written with them.
+    if (uri.path.split('/').any { it == "." || it == ".." }) return null
     if (host in REDIRECT_HOSTS && isRedirectPath(uri.path)) return null
     val query = uri.rawQuery?.let { "?$it" }.orEmpty()
     val fragment = uri.rawFragment?.let { "#$it" }.orEmpty()

@@ -39,7 +39,9 @@ class BrowserAddressTest {
             "https://consent.google.com/ml?continue=https://www.google.com/",
             "https://www.google.com/accounts/Logout2",
             "https://google.com/accounts/SetSID",
-            "https://www.google.com/sorry/index?continue=https://m.youtube.com/"
+            "https://www.google.com/sorry/index?continue=https://m.youtube.com/",
+            "https://ipv4.google.com/sorry/index",
+            "https://ipv6.google.com/sorry/index"
         )
     }
 
@@ -83,6 +85,7 @@ class BrowserAddressTest {
             "https://www.google.com/",
             "https://www.google.com/search?q=youtube",
             "https://www.google.com/maps",
+            "https://ipv4.google.com/search?q=youtube",
             "https://www.google.com/url?q=https://example.org/",
             "https://www.google.com/accounts",
             "https://www.google.fr/url?q=/accounts/",
