@@ -12,6 +12,7 @@ import android.window.OnBackInvokedDispatcher
 class MainActivity : Activity() {
     private val app get() = application as VesprelApp
     private lateinit var pageView: View
+    private lateinit var message: MessageScreen
 
     /** Registered only while there is a previous page: without it, Android leaves the app. */
     private val previousPage = OnBackInvokedCallback { app.engine.goBack() }
@@ -34,8 +35,7 @@ class MainActivity : Activity() {
         pageView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
         page.addView(pageView)
 
-        findViewById<View>(R.id.message).fitBetweenBars()
-        findViewById<View>(R.id.retry).setOnClickListener { app.blocker.retry() }
+        message = MessageScreen(findViewById(R.id.message))
         findViewById<View>(R.id.update_button).setOnClickListener { app.updater.download() }
         app.blocker.observe(blockerObserver)
         app.engine.observeCanGoBack(backObserver)
@@ -94,19 +94,21 @@ class MainActivity : Activity() {
 
     /** The message screen covers the page as long as uBlock Origin is not installed. */
     private fun show(state: Blocker.State) {
-        val installing = state == Blocker.State.INSTALLING
-        val failed = state == Blocker.State.FAILED
-        val message = installing || failed
-        // Behind the bars, and the color Android gives to the three-button navigation bar.
-        window.setBackgroundDrawableResource(if (message) R.color.background else R.color.bars)
-        findViewById<View>(R.id.message).showIf(message)
-        findViewById<View>(R.id.spinner).showIf(installing)
-        findViewById<View>(R.id.retry).showIf(failed)
-        if (installing) {
-            setMessage(R.string.installing_title, R.string.installing_text)
-        } else if (failed) {
-            setMessage(R.string.install_failed_title, R.string.check_connection)
+        when (state) {
+            Blocker.State.INSTALLING ->
+                message.show(R.string.installing_title, R.string.installing_text)
+
+            Blocker.State.FAILED -> message.show(
+                R.string.install_failed_title,
+                R.string.check_connection,
+                Action(R.string.try_again, app.blocker::retry)
+            )
+
+            Blocker.State.CHECKING, Blocker.State.INSTALLED -> message.hide()
         }
+        // Behind the bars, and the color Android gives to the three-button navigation bar.
+        val covered = state == Blocker.State.INSTALLING || state == Blocker.State.FAILED
+        window.setBackgroundDrawableResource(if (covered) R.color.background else R.color.bars)
     }
 
     /** The strip above the page, shown only when there is a newer release. */
@@ -124,14 +126,5 @@ class MainActivity : Activity() {
                 UpdateState.Failed -> R.string.update_failed
             }
         )
-    }
-
-    private fun setMessage(title: Int, text: Int) {
-        findViewById<TextView>(R.id.message_title).setText(title)
-        findViewById<TextView>(R.id.message_text).setText(text)
-    }
-
-    private fun View.showIf(shown: Boolean) {
-        visibility = if (shown) View.VISIBLE else View.GONE
     }
 }

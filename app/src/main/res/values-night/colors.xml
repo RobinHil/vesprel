@@ -5,4 +5,7 @@
     <color name="panel">#14182F</color>
     <color name="text">#E8EAFB</color>
     <color name="text_secondary">#B9BEDC</color>
+    <color name="accent">#FFC59E</color>
+    <color name="on_accent">#3A1D08</color>
+    <color name="track">#3A4170</color>
 </resources>

@@ -33,5 +33,7 @@ clean:
 brand:
     rsvg-convert -w 288 -h 288 --page-width 432 --page-height 432 --left 72 --top 72 assets/brand/logo.svg -o {{ res }}/ic_launcher_foreground.png
     rsvg-convert -w 288 -h 288 --page-width 432 --page-height 432 --left 72 --top 72 assets/brand/logo-mono.svg -o {{ res }}/ic_launcher_monochrome.png
+    # The message screens show the logo 72dp wide.
+    rsvg-convert -w 288 -h 288 assets/brand/logo.svg -o {{ res }}/message_logo.png
     # The splash draws 288dp and shows the logo 160dp wide, whatever the theme.
     rsvg-convert -w 640 -h 640 --page-width 1152 --page-height 1152 --left 256 --top 256 assets/brand/logo.svg -o {{ res }}/splash_logo.png
