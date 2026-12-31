@@ -163,6 +163,19 @@ class MainActivityTest {
     }
 
     @Test
+    fun `a destroyed activity is told nothing more`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+            controller.pause().stop().destroy()
+
+            engine.answerSearch(null)
+
+            assertFalse(activity.shows(R.id.message))
+            assertTrue(engine.backObservers.isEmpty())
+        }
+    }
+
+    @Test
     fun `the bars have the color of the YouTube page in both themes`() {
         assertEquals(Color.WHITE, barsColor())
 
@@ -325,17 +338,33 @@ class MainActivityTest {
         }
     }
 
-    /** Android may create the next activity before it destroys the previous one. */
     @Test
     fun `an activity that replaced another one is still told of the update`() {
-        val previous = Robolectric.buildActivity(MainActivity::class.java).setup()
-        Robolectric.buildActivity(MainActivity::class.java).use { next ->
-            next.setup()
-            previous.pause().stop().destroy()
-
+        withReplacingActivity { activity ->
             releases.answer(releaseJson("v999.0.0"))
 
-            assertTrue(next.get().shows(R.id.update))
+            assertTrue(activity.shows(R.id.update))
+        }
+    }
+
+    @Test
+    fun `an activity that replaced another one is still told of the ad blocker`() {
+        withReplacingActivity { activity ->
+            engine.answerSearch(null)
+
+            assertTrue(activity.shows(R.id.spinner))
+        }
+    }
+
+    @Test
+    fun `an activity that replaced another one still goes back through the pages`() {
+        withReplacingActivity { activity ->
+            engine.tellCanGoBack(true)
+
+            activity.makeBackGesture()
+
+            assertEquals(1, engine.backs)
+            assertFalse(activity.isFinishing)
         }
     }
 
@@ -423,6 +452,16 @@ class MainActivityTest {
 
     private fun withActivity(test: (MainActivity) -> Unit) =
         Robolectric.buildActivity(MainActivity::class.java).use { test(it.setup().get()) }
+
+    /** Android may create the next activity before it destroys the previous one. */
+    private fun withReplacingActivity(test: (MainActivity) -> Unit) {
+        val previous = Robolectric.buildActivity(MainActivity::class.java).setup()
+        Robolectric.buildActivity(MainActivity::class.java).use { next ->
+            next.setup()
+            previous.pause().stop().destroy()
+            test(next.get())
+        }
+    }
 
     private fun Activity.shows(id: Int): Boolean {
         val view = findViewById<View>(id)

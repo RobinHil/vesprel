@@ -18,30 +18,21 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
     enum class State { CHECKING, INSTALLING, FAILED, INSTALLED }
 
     private val source = packageUrl ?: LATEST
-    private var observer: ((State) -> Unit)? = null
-    private var state = State.CHECKING
-        set(value) {
-            field = value
-            observer?.invoke(value)
-        }
+    private val state = Observed(State.CHECKING)
 
     init {
         check()
     }
 
     /** Tells [observer] the current state at once, then every change. */
-    fun observe(observer: (State) -> Unit) {
-        this.observer = observer
-        observer(state)
-    }
+    fun observe(observer: (State) -> Unit) = state.observe(observer)
 
-    fun stopObserving() {
-        observer = null
-    }
+    /** Does nothing when another observer took the place of [observer]. */
+    fun stopObserving(observer: (State) -> Unit) = state.stopObserving(observer)
 
     fun retry() {
-        if (state != State.FAILED) return
-        state = State.INSTALLING
+        if (state.value != State.FAILED) return
+        state.value = State.INSTALLING
         check()
     }
 
@@ -67,14 +58,14 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
     private fun check() = engine.findExtension(ID) { search ->
         search.fold(
             onSuccess = { found -> if (found == null) install() else start(found) },
-            onFailure = { state = State.FAILED }
+            onFailure = { state.value = State.FAILED }
         )
     }
 
     private fun install() {
-        state = State.INSTALLING
+        state.value = State.INSTALLING
         engine.installExtension(source, ::isUblock) { installed ->
-            if (installed == null) state = State.FAILED else openHome(installed)
+            if (installed == null) state.value = State.FAILED else openHome(installed)
         }
     }
 
@@ -90,7 +81,7 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
     private fun openHome(ublock: Extension) {
         log(ublock)
         engine.openHome()
-        state = State.INSTALLED
+        state.value = State.INSTALLED
     }
 
     private fun isUblock(id: String) = id == ID
