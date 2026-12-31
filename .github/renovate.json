@@ -13,6 +13,19 @@
       "matchManagers": ["gradle", "gradle-wrapper", "github-actions"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "groupName": "build tools"
+    },
+    {
+      "description": "The JDK stays on the major version chosen in D018",
+      "matchDatasources": ["java-version"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Kotlin minor and major versions wait for a tick in the dashboard, in their own PR (D018)",
+      "matchPackageNames": ["org.jetbrains.kotlin:**"],
+      "matchUpdateTypes": ["minor", "major"],
+      "groupName": "kotlin",
+      "dependencyDashboardApproval": true
     }
   ]
 }
