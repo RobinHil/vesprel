@@ -1,5 +1,6 @@
 package io.github.robinhil.vesprel
 
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.drawable.ColorDrawable
@@ -8,6 +9,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -26,6 +28,28 @@ class MainActivityTest {
             assertEquals(1, page.childCount)
             assertSame(engine.created.single(), page.getChildAt(0))
         }
+    }
+
+    @Test
+    fun `password managers are shown the page`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+
+            assertTrue(engine.created.single().isImportantForAutofill)
+        }
+    }
+
+    @Test
+    fun `the app may ask for a passkey in the name of a website`() {
+        val app = RuntimeEnvironment.getApplication()
+        val asked = app.packageManager
+            .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions
+            .orEmpty()
+            .toList()
+
+        assertTrue("android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" in asked)
+        assertTrue("android.permission.CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS" in asked)
     }
 
     @Test
