@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.SequenceInputStream
 import java.net.HttpURLConnection
 import java.net.URI
 
@@ -37,7 +38,10 @@ class FakeApks : ApkStore {
     fun end(apk: File?) = checkNotNull(pending)(apk)
 }
 
-/** An answer of a server, made up: no request leaves the machine. */
+/**
+ * An answer of a server, made up: no request leaves the machine. With a [failure], the connection
+ * is cut after the [body].
+ */
 class FakeConnection(
     private val status: Int,
     private val body: String = "",
@@ -48,8 +52,16 @@ class FakeConnection(
 
     override fun getResponseCode() = status
 
-    override fun getInputStream(): InputStream =
-        failure?.let { throw it } ?: ByteArrayInputStream(body.toByteArray())
+    override fun getInputStream(): InputStream {
+        val received = ByteArrayInputStream(body.toByteArray())
+        val cut = failure ?: return received
+        return SequenceInputStream(
+            received,
+            object : InputStream() {
+                override fun read(): Int = throw cut
+            }
+        )
+    }
 
     override fun connect() = Unit
 

@@ -147,8 +147,8 @@ class CacheApkStoreTest {
     }
 
     @Test
-    fun `a cut connection is refused`() {
-        answers[APK_URL] = FakeConnection(200, failure = IOException("cut"))
+    fun `a connection cut in the middle of the file is refused`() {
+        answers[APK_URL] = FakeConnection(200, BODY.take(5), IOException("cut"))
 
         assertRefused()
     }
