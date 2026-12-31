@@ -57,7 +57,7 @@ Planned in D018, added by the first issue that uses it: Ackpine 0.27.0.
 
 - Warnings are errors, for Kotlin and for Android lint. Unused resources fail:
   add colors and strings with the code that uses them.
-- `versionCode` must grow with every release.
+- `versionCode` must grow with every release: see Releases.
 - The application ID never changes (D017).
 - "Browser check" means a check on the phone: `just dev`, then
   `adb exec-out screencap -p`, in light and dark, English and French.
@@ -74,3 +74,18 @@ Planned in D018, added by the first issue that uses it: Ackpine 0.27.0.
 
 PRs target `dev`, the default branch, and are squashed. `main` only receives
 releases, fast-forwarded from `dev` by `/release`.
+
+## Releases
+
+Publishing takes one action, pushing a version tag, which `/release` does:
+
+```sh
+git tag -a v1.2.3 -m v1.2.3 main && git push origin v1.2.3
+```
+
+`.github/workflows/release.yml` then publishes the signed APK and its SHA-256,
+only if it carries the release certificate. The version is in no file, so there
+is none to bump: the tag `vMAJOR.MINOR.PATCH`, each part from 0 to 999, gives
+the version name `1.2.3` and the version code `1002003`
+(`MAJOR * 1000000 + MINOR * 1000 + PATCH`). Other builds are `0.1.0`, code 1,
+and their release APK is unsigned.
