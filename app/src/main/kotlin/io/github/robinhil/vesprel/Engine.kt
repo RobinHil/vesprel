@@ -3,6 +3,9 @@ package io.github.robinhil.vesprel
 import android.content.Context
 import android.view.View
 
+/** An installed extension, as the engine describes it. */
+data class Extension(val version: String, val enabled: Boolean)
+
 /**
  * The web engine as the activity sees it. It keeps the page for the whole process, whatever
  * happens to the views that show it.
@@ -17,12 +20,27 @@ interface Engine {
     /** Requests the YouTube home page. */
     fun openHome()
 
-    /** Answers whether the extension [id] is installed, or null when the engine cannot tell. */
-    fun findExtension(id: String, answer: (Boolean?) -> Unit)
+    /** Loads the current page again. */
+    fun reload()
 
     /**
-     * Installs the signed extension served at [url] and answers whether it succeeded. The
+     * Answers the extension [id], or null when it is not installed. The answer is a failure when
+     * the engine cannot tell.
+     */
+    fun findExtension(id: String, answer: (Result<Extension?>) -> Unit)
+
+    /**
+     * Installs the signed extension served at [url] and answers it, or null on failure. The
      * engine asks [accept] before installing an extension, with its id.
      */
-    fun installExtension(url: String, accept: (id: String) -> Boolean, done: (Boolean) -> Unit)
+    fun installExtension(url: String, accept: (id: String) -> Boolean, done: (Extension?) -> Unit)
+
+    /**
+     * Updates the extension [id] and answers its new state, or null when nothing changed, a
+     * failure included. The engine asks [accept] when an update needs new permissions.
+     */
+    fun updateExtension(id: String, accept: (id: String) -> Boolean, done: (Extension?) -> Unit)
+
+    /** Turns the extension [id] on or off and answers its new state, or null on failure. */
+    fun setExtensionEnabled(id: String, enabled: Boolean, done: (Extension?) -> Unit)
 }

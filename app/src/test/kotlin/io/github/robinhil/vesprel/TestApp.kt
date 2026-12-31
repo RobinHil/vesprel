@@ -7,6 +7,9 @@ class TestApp : VesprelApp() {
     override val engine = FakeEngine()
 }
 
+/** uBlock Origin as a test engine tells it. */
+val UBLOCK = Extension(version = "1.77.4", enabled = true)
+
 class FakeEngine : Engine {
     val created = mutableListOf<View>()
     val released = mutableListOf<View>()
@@ -14,14 +17,26 @@ class FakeEngine : Engine {
     var homeRequests = 0
         private set
 
+    var reloads = 0
+        private set
+
     /** The package addresses asked to be installed, in order. */
     val installations = mutableListOf<String>()
 
+    var updates = 0
+        private set
+
+    /** The states asked of the extension, in order. */
+    val switches = mutableListOf<Boolean>()
+
+    /** The answer of the last installation or update to the engine's permission prompt. */
     lateinit var acceptsPrompt: (String) -> Boolean
         private set
 
-    private var find: ((Boolean?) -> Unit)? = null
-    private var install: ((Boolean) -> Unit)? = null
+    private val searches = ArrayDeque<(Result<Extension?>) -> Unit>()
+    private var install: ((Extension?) -> Unit)? = null
+    private var update: ((Extension?) -> Unit)? = null
+    private var switch: ((Extension?) -> Unit)? = null
 
     override fun createView(context: Context) = View(context).also(created::add)
 
@@ -33,15 +48,18 @@ class FakeEngine : Engine {
         homeRequests++
     }
 
-    override fun findExtension(id: String, answer: (Boolean?) -> Unit) {
-        check(find == null) { "Already asked" }
-        find = answer
+    override fun reload() {
+        reloads++
+    }
+
+    override fun findExtension(id: String, answer: (Result<Extension?>) -> Unit) {
+        searches += answer
     }
 
     override fun installExtension(
         url: String,
         accept: (id: String) -> Boolean,
-        done: (Boolean) -> Unit
+        done: (Extension?) -> Unit
     ) {
         check(install == null) { "Already installing" }
         installations += url
@@ -49,16 +67,42 @@ class FakeEngine : Engine {
         install = done
     }
 
-    /** Answers the pending search, as the engine does some time after it was asked. */
-    fun answerSearch(found: Boolean?) {
-        val answer = checkNotNull(find)
-        find = null
-        answer(found)
+    override fun updateExtension(
+        id: String,
+        accept: (id: String) -> Boolean,
+        done: (Extension?) -> Unit
+    ) {
+        updates++
+        acceptsPrompt = accept
+        update = done
     }
 
-    fun endInstallation(success: Boolean) {
+    override fun setExtensionEnabled(id: String, enabled: Boolean, done: (Extension?) -> Unit) {
+        check(switch == null) { "Already switching" }
+        switches += enabled
+        switch = done
+    }
+
+    /** Answers the oldest pending search, as the engine does some time after it was asked. */
+    fun answerSearch(installed: Extension?) = searches.removeFirst()(Result.success(installed))
+
+    fun failSearch() = searches.removeFirst()(Result.failure(IllegalStateException()))
+
+    fun endInstallation(installed: Extension?) {
         val done = checkNotNull(install)
         install = null
-        done(success)
+        done(installed)
+    }
+
+    fun endUpdate(updated: Extension?) {
+        val done = checkNotNull(update)
+        update = null
+        done(updated)
+    }
+
+    fun endSwitch(changed: Extension?) {
+        val done = checkNotNull(switch)
+        switch = null
+        done(changed)
     }
 }

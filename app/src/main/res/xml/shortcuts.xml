@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android reads no resource reference in the package of an intent: the debug build, whose
+     package differs, has its own copy of this file. The first intent is what Back returns to. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="settings"
+        android:shortcutShortLabel="@string/settings_title">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="io.github.robinhil.vesprel.MainActivity"
+            android:targetPackage="io.github.robinhil.vesprel" />
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.github.robinhil.vesprel.SettingsActivity"
+            android:targetPackage="io.github.robinhil.vesprel" />
+    </shortcut>
+</shortcuts>

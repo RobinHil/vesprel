@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ScrollView
+        android:id="@+id/settings"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:lineHeight="28sp"
+                android:minHeight="64dp"
+                android:text="@string/settings_title"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="22sp" />
+
+            <!-- Its state comes from GeckoView, never from the saved views. -->
+            <Switch
+                android:id="@+id/block_ads"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:enabled="false"
+                android:minHeight="80dp"
+                android:saveEnabled="false"
+                android:text="@string/block_ads"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </ScrollView>
+</merge>

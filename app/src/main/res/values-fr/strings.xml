@@ -6,4 +6,6 @@
     <string name="install_failed_title">Le bloqueur n\'a pas pu être installé</string>
     <string name="check_connection">Vérifie la connexion Internet, puis réessaie.</string>
     <string name="try_again">Réessayer</string>
+    <string name="settings_title">Réglages</string>
+    <string name="block_ads">Bloquer les pubs</string>
 </resources>

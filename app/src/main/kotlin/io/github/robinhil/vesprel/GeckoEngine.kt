@@ -10,6 +10,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebExtensionController.EnableSource
 import org.mozilla.geckoview.WebExtensionController.PromptDelegate
 
 private const val HOME = "https://m.youtube.com/"
@@ -43,12 +44,16 @@ class GeckoEngine(context: Context) : Engine {
         session.loadUri(HOME)
     }
 
-    override fun findExtension(id: String, answer: (Boolean?) -> Unit) {
-        runtime.webExtensionController.list().accept(
-            { extensions -> answer(extensions.orEmpty().any { it.id == id }) },
+    override fun reload() {
+        session.reload()
+    }
+
+    override fun findExtension(id: String, answer: (Result<Extension?>) -> Unit) {
+        find(id).accept(
+            { extension -> answer(Result.success(extension?.state())) },
             { error ->
                 Log.w(TAG, "Extensions cannot be listed", error)
-                answer(null)
+                answer(Result.failure(checkNotNull(error)))
             }
         )
     }
@@ -56,23 +61,74 @@ class GeckoEngine(context: Context) : Engine {
     override fun installExtension(
         url: String,
         accept: (id: String) -> Boolean,
-        done: (Boolean) -> Unit
+        done: (Extension?) -> Unit
     ) {
         val controller = runtime.webExtensionController
         // Without a delegate GeckoView refuses every installation.
-        controller.promptDelegate = InstallPrompt(accept)
+        controller.promptDelegate = Prompts(accept)
         controller.install(url).accept(
-            { done(true) },
+            { extension -> done(extension?.state()) },
             { error ->
                 Log.w(TAG, "Extension not installed", error)
-                done(false)
+                done(null)
             }
         )
     }
+
+    override fun updateExtension(
+        id: String,
+        accept: (id: String) -> Boolean,
+        done: (Extension?) -> Unit
+    ) {
+        val controller = runtime.webExtensionController
+        controller.promptDelegate = Prompts(accept)
+        find(id)
+            .then { extension ->
+                if (extension == null) {
+                    GeckoResult.fromValue(null)
+                } else {
+                    controller.update(extension)
+                }
+            }
+            .accept(
+                // Null when there is no newer version.
+                { updated -> done(updated?.state()) },
+                { error ->
+                    Log.w(TAG, "Extension not updated", error)
+                    done(null)
+                }
+            )
+    }
+
+    override fun setExtensionEnabled(id: String, enabled: Boolean, done: (Extension?) -> Unit) {
+        val controller = runtime.webExtensionController
+        find(id)
+            .then { extension ->
+                when {
+                    extension == null -> GeckoResult.fromValue(null)
+                    enabled -> controller.enable(extension, EnableSource.USER)
+                    else -> controller.disable(extension, EnableSource.USER)
+                }
+            }
+            .accept(
+                { changed -> done(changed?.state()) },
+                { error ->
+                    Log.w(TAG, "Extension not switched", error)
+                    done(null)
+                }
+            )
+    }
+
+    private fun find(id: String): GeckoResult<WebExtension?> =
+        runtime.webExtensionController.list().then { extensions ->
+            GeckoResult.fromValue(extensions.orEmpty().find { it.id == id })
+        }
 }
 
+private fun WebExtension.state() = Extension(metaData.version, metaData.enabled)
+
 /** Grants what the extension asks for, and nothing for private browsing or data collection. */
-private class InstallPrompt(private val accept: (id: String) -> Boolean) : PromptDelegate {
+private class Prompts(private val accept: (id: String) -> Boolean) : PromptDelegate {
     override fun onInstallPromptRequest(
         extension: WebExtension,
         permissions: Array<String>,
@@ -80,6 +136,15 @@ private class InstallPrompt(private val accept: (id: String) -> Boolean) : Promp
         dataCollectionPermissions: Array<String>
     ): GeckoResult<WebExtension.PermissionPromptResponse> = GeckoResult.fromValue(
         WebExtension.PermissionPromptResponse(accept(extension.id), false, false)
+    )
+
+    override fun onUpdatePrompt(
+        extension: WebExtension,
+        newPermissions: Array<String>,
+        newOrigins: Array<String>,
+        newDataCollectionPermissions: Array<String>
+    ): GeckoResult<AllowOrDeny> = GeckoResult.fromValue(
+        if (accept(extension.id)) AllowOrDeny.ALLOW else AllowOrDeny.DENY
     )
 }
 

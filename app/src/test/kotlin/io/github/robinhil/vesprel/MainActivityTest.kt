@@ -123,7 +123,7 @@ class MainActivityTest {
     @Test
     fun `a missing uBlock Origin shows the installation`() {
         withActivity { activity ->
-            engine.answerSearch(found = false)
+            engine.answerSearch(null)
 
             assertTrue(activity.shows(R.id.spinner))
             assertFalse(activity.shows(R.id.retry))
@@ -138,8 +138,8 @@ class MainActivityTest {
     @Test
     fun `a failed installation offers to try again`() {
         withActivity { activity ->
-            engine.answerSearch(found = false)
-            engine.endInstallation(success = false)
+            engine.answerSearch(null)
+            engine.endInstallation(null)
 
             assertTrue(activity.shows(R.id.retry))
             assertFalse(activity.shows(R.id.spinner))
@@ -152,7 +152,7 @@ class MainActivityTest {
             activity.findViewById<Button>(R.id.retry).performClick()
 
             assertEquals("Installing the ad blocker", activity.text(R.id.message_title))
-            engine.answerSearch(found = false)
+            engine.answerSearch(null)
             assertEquals(2, engine.installations.size)
         }
     }
@@ -160,8 +160,8 @@ class MainActivityTest {
     @Test
     fun `the page takes the place of the message once uBlock Origin is installed`() {
         withActivity { activity ->
-            engine.answerSearch(found = false)
-            engine.endInstallation(success = true)
+            engine.answerSearch(null)
+            engine.endInstallation(UBLOCK)
 
             assertFalse(activity.shows(R.id.message))
             assertEquals(Color.WHITE, activity.barsColor())
@@ -171,7 +171,7 @@ class MainActivityTest {
     @Test
     fun `the message screen paints the bars with its own color`() {
         withActivity { activity ->
-            engine.answerSearch(found = false)
+            engine.answerSearch(null)
 
             assertEquals(activity.getColor(R.color.background), activity.barsColor())
         }
@@ -181,14 +181,14 @@ class MainActivityTest {
     fun `an installation goes on when the theme changes`() {
         Robolectric.buildActivity(MainActivity::class.java).use { controller ->
             controller.setup()
-            engine.answerSearch(found = false)
+            engine.answerSearch(null)
 
             RuntimeEnvironment.setQualifiers("+night")
             controller.configurationChange()
 
             assertTrue(controller.get().shows(R.id.spinner))
             assertEquals(1, engine.installations.size)
-            engine.endInstallation(success = true)
+            engine.endInstallation(UBLOCK)
             assertFalse(controller.get().shows(R.id.message))
         }
     }
@@ -197,10 +197,10 @@ class MainActivityTest {
     @Config(qualifiers = "fr")
     fun `the messages are in French on a French phone`() {
         withActivity { activity ->
-            engine.answerSearch(found = false)
+            engine.answerSearch(null)
             assertEquals("Installation du bloqueur", activity.text(R.id.message_title))
 
-            engine.endInstallation(success = false)
+            engine.endInstallation(null)
             assertEquals("Le bloqueur n'a pas pu être installé", activity.text(R.id.message_title))
             assertEquals("Réessayer", activity.text(R.id.retry))
         }
