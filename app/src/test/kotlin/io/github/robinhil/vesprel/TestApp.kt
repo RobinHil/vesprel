@@ -120,6 +120,9 @@ class FakeEngine : Engine {
     var homeRequests = 0
         private set
 
+    /** The addresses asked for, in order. */
+    val opened = mutableListOf<String>()
+
     var reloads = 0
         private set
 
@@ -158,6 +161,10 @@ class FakeEngine : Engine {
 
     override fun openHome() {
         homeRequests++
+    }
+
+    override fun open(address: String) {
+        opened += address
     }
 
     override fun reload() {
