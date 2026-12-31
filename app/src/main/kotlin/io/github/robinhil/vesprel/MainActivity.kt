@@ -40,14 +40,19 @@ class MainActivity : Activity() {
         app.blocker.observe(blockerObserver)
         app.engine.observeCanGoBack(backObserver)
         app.updater.observe(updateObserver)
-        // A new activity, not a restored one: the task was cleared, Android's confirmation with it.
-        if (savedInstanceState == null) app.updater.leaveInstall()
+        // A new activity, not a restored one: its intent has not been followed yet, and a task
+        // cleared under Android's confirmation took it along.
+        if (savedInstanceState == null) {
+            app.updater.leaveInstall()
+            openLink(intent)
+        }
     }
 
     // singleTask: whatever was above this activity is gone, Android's confirmation included.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         app.updater.leaveInstall()
+        openLink(intent)
     }
 
     override fun onStart() {
@@ -66,6 +71,14 @@ class MainActivity : Activity() {
         app.updater.stopObserving(updateObserver)
         app.engine.releaseView(pageView)
         super.onDestroy()
+    }
+
+    /** Another app chose what [intent] holds: only a page of YouTube is taken from it (F4). */
+    private fun openLink(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        // Back from the recent apps after the activity was closed: the link was already followed.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.dataString?.let(::youtubeAddress)?.let(app.blocker::open)
     }
 
     private fun takeBackGesture(take: Boolean) {

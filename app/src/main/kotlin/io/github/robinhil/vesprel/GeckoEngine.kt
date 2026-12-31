@@ -45,6 +45,12 @@ class GeckoEngine(context: Context) : Engine {
         session.loadUri(HOME)
     }
 
+    override fun open(address: String) {
+        session.load(
+            GeckoSession.Loader().uri(address).flags(GeckoSession.LOAD_FLAGS_EXTERNAL)
+        )
+    }
+
     override fun reload() {
         session.reload()
     }

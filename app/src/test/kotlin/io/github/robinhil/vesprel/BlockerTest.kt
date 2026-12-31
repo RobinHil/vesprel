@@ -15,6 +15,8 @@ class BlockerTest {
     private val states = mutableListOf<State>()
     private val blocker = Blocker(engine).apply { observe(states::add) }
 
+    private val video = "https://youtu.be/dQw4w9WgXcQ"
+
     private val mozilla =
         "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
 
@@ -76,6 +78,63 @@ class BlockerTest {
         assertEquals(0, engine.homeRequests)
         engine.endInstallation(UBLOCK)
         assertEquals(State.INSTALLED, states.last())
+        assertEquals(1, engine.homeRequests)
+    }
+
+    @Test
+    fun `a page asked during the installation opens in place of the home page once it succeeded`() {
+        engine.answerSearch(null)
+
+        blocker.open(video)
+        assertEquals(emptyList<String>(), engine.opened)
+        engine.endInstallation(UBLOCK)
+
+        assertEquals(listOf(video), engine.opened)
+        assertEquals(0, engine.homeRequests)
+    }
+
+    @Test
+    fun `a page asked before the engine has answered waits for it`() {
+        blocker.open(video)
+        assertEquals(emptyList<String>(), engine.opened)
+
+        engine.answerSearch(UBLOCK)
+
+        assertEquals(listOf(video), engine.opened)
+        assertEquals(0, engine.homeRequests)
+    }
+
+    @Test
+    fun `a page asked while the installation is failed opens after the retry`() {
+        engine.answerSearch(null)
+        engine.endInstallation(null)
+
+        blocker.open(video)
+        assertEquals(emptyList<String>(), engine.opened)
+        blocker.retry()
+        engine.answerSearch(null)
+        engine.endInstallation(UBLOCK)
+
+        assertEquals(listOf(video), engine.opened)
+    }
+
+    @Test
+    fun `of the pages asked while waiting, only the last one opens`() {
+        blocker.open("https://youtu.be/first")
+        blocker.open(video)
+
+        engine.answerSearch(UBLOCK)
+
+        assertEquals(listOf(video), engine.opened)
+    }
+
+    @Test
+    fun `once uBlock Origin is installed, a page opens at once`() {
+        engine.answerSearch(UBLOCK)
+
+        blocker.open(video)
+
+        assertEquals(listOf(video), engine.opened)
         assertEquals(1, engine.homeRequests)
     }
 

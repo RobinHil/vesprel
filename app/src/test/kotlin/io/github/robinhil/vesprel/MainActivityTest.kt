@@ -2,10 +2,12 @@ package io.github.robinhil.vesprel
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Looper
 import android.util.TypedValue
 import android.view.View
@@ -28,6 +30,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
+
+private const val VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -592,6 +596,166 @@ class MainActivityTest {
         ).forEach { assertFalse(it, "android.permission.$it" in asked) }
     }
 
+    @Test
+    fun `Android offers Vesprel for the links of YouTube only`() {
+        listOf("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be").forEach { host ->
+            listOf("http", "https").forEach { scheme ->
+                val address = "$scheme://$host/dQw4w9WgXcQ"
+                assertEquals(address, listOf(MainActivity::class.java.name), handlers(address))
+            }
+        }
+        listOf(
+            "https://music.youtube.com/",
+            "https://youtube.com.example.org/",
+            "https://accounts.google.com/",
+            "ftp://youtube.com/",
+            "vnd.youtube:dQw4w9WgXcQ"
+        ).forEach { assertEquals(it, emptyList<String>(), handlers(it)) }
+    }
+
+    @Test
+    fun `there is never a second copy of the app`() {
+        val app = RuntimeEnvironment.getApplication()
+        val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())
+        val activity = app.packageManager.getPackageInfo(app.packageName, flags).activities
+            .orEmpty()
+            .single { it.name == MainActivity::class.java.name }
+
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TASK, activity.launchMode)
+    }
+
+    @Test
+    fun `a link that starts Vesprel opens in place of the home page`() {
+        withActivity(link("http://youtu.be/abc")) {
+            assertEquals(emptyList<String>(), engine.opened)
+
+            engine.answerSearch(UBLOCK)
+
+            assertEquals(listOf("https://youtu.be/abc"), engine.opened)
+            assertEquals(0, engine.homeRequests)
+        }
+    }
+
+    @Test
+    fun `a link that starts the first launch opens once uBlock Origin is installed`() {
+        withActivity(link(VIDEO)) { activity ->
+            engine.answerSearch(null)
+            assertTrue(activity.shows(R.id.spinner))
+            assertEquals(emptyList<String>(), engine.opened)
+
+            engine.endInstallation(UBLOCK)
+
+            assertEquals(listOf(VIDEO), engine.opened)
+            assertEquals(0, engine.homeRequests)
+        }
+    }
+
+    @Test
+    fun `a link that arrives while Vesprel is open goes to the same page view`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            engine.answerSearch(UBLOCK)
+
+            controller.newIntent(link(VIDEO))
+
+            assertEquals(listOf(VIDEO), engine.opened)
+            assertEquals(1, engine.created.size)
+        }
+    }
+
+    @Test
+    fun `a refused link leaves the current page`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            engine.answerSearch(UBLOCK)
+
+            controller.newIntent(link("https://example.org/"))
+            controller.newIntent(link("javascript:alert(1)"))
+            controller.newIntent(Intent(Intent.ACTION_VIEW))
+
+            assertEquals(emptyList<String>(), engine.opened)
+            assertEquals(1, engine.homeRequests)
+        }
+    }
+
+    @Test
+    fun `a refused link that starts Vesprel leaves it to the home page`() {
+        withActivity(link("https://youtube.com@example.org/")) {
+            engine.answerSearch(UBLOCK)
+
+            assertEquals(emptyList<String>(), engine.opened)
+            assertEquals(1, engine.homeRequests)
+        }
+    }
+
+    @Test
+    fun `an address that comes without asking to show it is ignored`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            engine.answerSearch(UBLOCK)
+
+            controller.newIntent(Intent(Intent.ACTION_MAIN, Uri.parse(VIDEO)))
+            controller.newIntent(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, VIDEO))
+
+            assertEquals(emptyList<String>(), engine.opened)
+        }
+    }
+
+    @Test
+    fun `a new activity for the same link does not open it again`() {
+        Robolectric.buildActivity(MainActivity::class.java, link(VIDEO)).use { controller ->
+            controller.setup()
+            engine.answerSearch(UBLOCK)
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertEquals(listOf(VIDEO), engine.opened)
+        }
+    }
+
+    @Test
+    fun `a link followed before is not opened again from the recent apps`() {
+        val again = link(VIDEO).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+
+        withActivity(again) {
+            engine.answerSearch(UBLOCK)
+
+            assertEquals(emptyList<String>(), engine.opened)
+            assertEquals(1, engine.homeRequests)
+        }
+    }
+
+    @Test
+    fun `a link that restarts the task opens in the new activity`() {
+        val previous = Robolectric.buildActivity(MainActivity::class.java).setup()
+        engine.answerSearch(UBLOCK)
+
+        Robolectric.buildActivity(MainActivity::class.java, link(VIDEO)).use { next ->
+            next.setup()
+            previous.pause().stop().destroy()
+            engine.tellCanGoBack(true)
+            next.get().makeBackGesture()
+
+            assertEquals(listOf(VIDEO), engine.opened)
+            assertEquals(1, engine.backs)
+        }
+    }
+
+    /** The activities Android would offer for a link tapped in another app. */
+    private fun handlers(address: String): List<String> {
+        val app = RuntimeEnvironment.getApplication()
+        val tapped = Intent(Intent.ACTION_VIEW, Uri.parse(address))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addCategory(Intent.CATEGORY_DEFAULT)
+            .setPackage(app.packageName)
+        return app.packageManager
+            .queryIntentActivities(tapped, PackageManager.ResolveInfoFlags.of(0))
+            .map { it.activityInfo.name }
+    }
+
+    private fun link(address: String) = Intent(Intent.ACTION_VIEW, Uri.parse(address))
+
     private fun Activity.startUpdate() {
         releases.answer(releaseJson("v999.0.0"))
         findViewById<Button>(R.id.update_button).performClick()
@@ -610,8 +774,8 @@ class MainActivityTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun withActivity(test: (MainActivity) -> Unit) =
-        Robolectric.buildActivity(MainActivity::class.java).use { test(it.setup().get()) }
+    private fun withActivity(intent: Intent? = null, test: (MainActivity) -> Unit) =
+        Robolectric.buildActivity(MainActivity::class.java, intent).use { test(it.setup().get()) }
 
     /** Android may create the next activity before it destroys the previous one. */
     private fun withReplacingActivity(test: (MainActivity) -> Unit) {

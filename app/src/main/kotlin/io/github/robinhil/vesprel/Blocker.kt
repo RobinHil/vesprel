@@ -11,7 +11,7 @@ private const val LATEST =
 
 /**
  * uBlock Origin, installed from [packageUrl] when missing. No YouTube page is requested before it
- * is installed (D003): opening the home page is the last step of that. Whether it is installed or
+ * is installed (D003): opening the first page is the last step of that. Whether it is installed or
  * enabled is always asked to the engine.
  */
 class Blocker(private val engine: Engine, packageUrl: String? = null) {
@@ -19,6 +19,9 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
 
     private val source = packageUrl ?: LATEST
     private val state = Observed(State.CHECKING)
+
+    /** The page asked for while uBlock Origin was not known to be installed. */
+    private var waiting: String? = null
 
     init {
         check()
@@ -29,6 +32,11 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
 
     /** Does nothing when another observer took the place of [observer]. */
     fun stopObserving(observer: (State) -> Unit) = state.stopObserving(observer)
+
+    /** Shows [address], at once or once uBlock Origin is installed. The last one asked wins. */
+    fun open(address: String) {
+        if (state.value == State.INSTALLED) engine.open(address) else waiting = address
+    }
 
     fun retry() {
         if (state.value != State.FAILED) return
@@ -65,7 +73,7 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
     private fun install() {
         state.value = State.INSTALLING
         engine.installExtension(source, ::isUblock) { installed ->
-            if (installed == null) state.value = State.FAILED else openHome(installed)
+            if (installed == null) state.value = State.FAILED else openFirstPage(installed)
         }
     }
 
@@ -74,13 +82,14 @@ class Blocker(private val engine: Engine, packageUrl: String? = null) {
      * installation needs none.
      */
     private fun start(installed: Extension) {
-        openHome(installed)
+        openFirstPage(installed)
         engine.updateExtension(ID, ::isUblock) { updated -> updated?.let(::log) }
     }
 
-    private fun openHome(ublock: Extension) {
+    private fun openFirstPage(ublock: Extension) {
         log(ublock)
-        engine.openHome()
+        val asked = waiting
+        if (asked == null) engine.openHome() else engine.open(asked)
         state.value = State.INSTALLED
     }
 

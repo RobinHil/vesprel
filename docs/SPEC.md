@@ -319,7 +319,7 @@ install apps, confirmation of an update) are not ours and are not drawn.
 
 - Launcher icon, and its static "Settings" shortcut.
 - `ACTION_VIEW` links on youtube.com, www.youtube.com, m.youtube.com and
-  youtu.be.
+  youtu.be, in http or https, always loaded over https.
 
 ### Network
 

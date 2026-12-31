@@ -20,6 +20,9 @@ interface Engine {
     /** Requests the YouTube home page. */
     fun openHome()
 
+    /** Requests [address], which another app asked to show. */
+    fun open(address: String)
+
     /** Loads the current page again. */
     fun reload()
 
