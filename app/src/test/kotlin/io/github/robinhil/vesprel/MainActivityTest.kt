@@ -5,25 +5,40 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.drawable.ColorDrawable
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.TextView
+import android.window.OnBackInvokedCallback
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
     private val engine get() = (RuntimeEnvironment.getApplication() as TestApp).engine
+
+    /** The phone enables the back callbacks for this target, Robolectric does not. */
+    @Before
+    fun enableBackCallbacks() {
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            RuntimeEnvironment.getApplication().applicationInfo,
+            "setEnableOnBackInvokedCallback",
+            ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true)
+        )
+    }
 
     @Test
     fun `the page is all the activity shows`() {
@@ -102,6 +117,45 @@ class MainActivityTest {
 
             assertEquals(2, engine.created.size)
             assertEquals(listOf(engine.created.first()), engine.released)
+        }
+    }
+
+    @Test
+    fun `the back gesture goes to the previous page`() {
+        withActivity { activity ->
+            engine.tellCanGoBack(true)
+
+            activity.makeBackGesture()
+
+            assertEquals(1, engine.backs)
+            assertFalse(activity.isFinishing)
+        }
+    }
+
+    @Test
+    fun `on the first page the back gesture is left to Android`() {
+        withActivity { activity ->
+            engine.tellCanGoBack(true)
+            engine.tellCanGoBack(false)
+
+            activity.makeBackGesture()
+
+            assertEquals(0, engine.backs)
+        }
+    }
+
+    @Test
+    fun `a new activity still goes back through the pages opened before it`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            engine.tellCanGoBack(true)
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+            controller.visible()
+            controller.get().makeBackGesture()
+
+            assertEquals(1, engine.backs)
         }
     }
 
@@ -204,6 +258,18 @@ class MainActivityTest {
             assertEquals("Le bloqueur n'a pas pu être installé", activity.text(R.id.message_title))
             assertEquals("Réessayer", activity.text(R.id.retry))
         }
+    }
+
+    /**
+     * What Android does on a back gesture: it calls the callback on top of those of the window,
+     * its own one when the app registered none. Nothing public sends the gesture in a test.
+     */
+    private fun Activity.makeBackGesture() {
+        ReflectionHelpers.callInstanceMethod<OnBackInvokedCallback>(
+            checkNotNull(window.decorView.findOnBackInvokedDispatcher()),
+            "getTopCallback"
+        ).onBackInvoked()
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun withActivity(test: (MainActivity) -> Unit) =

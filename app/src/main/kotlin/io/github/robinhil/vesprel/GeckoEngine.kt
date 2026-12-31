@@ -20,9 +20,10 @@ private const val TAG = "Vesprel"
 class GeckoEngine(context: Context) : Engine {
     private val runtime = GeckoRuntime.create(context.applicationContext)
     private val session = GeckoSession()
+    private val navigation = Navigation()
 
     init {
-        session.navigationDelegate = SameViewNavigation
+        session.navigationDelegate = navigation
         session.open(runtime)
     }
 
@@ -46,6 +47,18 @@ class GeckoEngine(context: Context) : Engine {
 
     override fun reload() {
         session.reload()
+    }
+
+    override fun observeCanGoBack(observer: (Boolean) -> Unit) {
+        navigation.observer = observer
+    }
+
+    override fun stopObservingCanGoBack() {
+        navigation.observer = null
+    }
+
+    override fun goBack() {
+        session.goBack()
     }
 
     override fun findExtension(id: String, answer: (Result<Extension?>) -> Unit) {
@@ -148,8 +161,23 @@ private class Prompts(private val accept: (id: String) -> Boolean) : PromptDeleg
     )
 }
 
-/** There is a single view: a link that asks for a new window opens in it. */
-private object SameViewNavigation : NavigationDelegate {
+/**
+ * There is a single view: a link that asks for a new window opens in it. Keeps whether there is a
+ * previous page: the engine does not tell it again to an activity that comes later.
+ */
+private class Navigation : NavigationDelegate {
+    private var canGoBack = false
+    var observer: ((Boolean) -> Unit)? = null
+        set(value) {
+            field = value
+            value?.invoke(canGoBack)
+        }
+
+    override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+        this.canGoBack = canGoBack
+        observer?.invoke(canGoBack)
+    }
+
     override fun onLoadRequest(
         session: GeckoSession,
         request: NavigationDelegate.LoadRequest

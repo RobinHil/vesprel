@@ -5,10 +5,15 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 
 class MainActivity : Activity() {
     private val app get() = application as VesprelApp
     private lateinit var pageView: View
+
+    /** Registered only while there is a previous page: without it, Android leaves the app. */
+    private val previousPage = OnBackInvokedCallback { app.engine.goBack() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,12 +31,25 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.message).fitBetweenBars()
         findViewById<View>(R.id.retry).setOnClickListener { app.blocker.retry() }
         app.blocker.observe(::show)
+        app.engine.observeCanGoBack(::takeBackGesture)
     }
 
     override fun onDestroy() {
         app.blocker.stopObserving()
+        app.engine.stopObservingCanGoBack()
         app.engine.releaseView(pageView)
         super.onDestroy()
+    }
+
+    private fun takeBackGesture(take: Boolean) {
+        if (take) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                previousPage
+            )
+        } else {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(previousPage)
+        }
     }
 
     /** The message screen covers the page as long as uBlock Origin is not installed. */
