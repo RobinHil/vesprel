@@ -1,5 +1,6 @@
 package io.github.robinhil.vesprel
 
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Insets
@@ -7,7 +8,10 @@ import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.widget.Button
+import android.widget.TextView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -108,10 +113,115 @@ class MainActivityTest {
         assertEquals(Color.rgb(15, 15, 15), barsColor())
     }
 
+    @Test
+    fun `no message is shown while the engine is asked`() {
+        withActivity { activity ->
+            assertFalse(activity.shows(R.id.message))
+        }
+    }
+
+    @Test
+    fun `a missing uBlock Origin shows the installation`() {
+        withActivity { activity ->
+            engine.answerSearch(found = false)
+
+            assertTrue(activity.shows(R.id.spinner))
+            assertFalse(activity.shows(R.id.retry))
+            assertEquals("Installing the ad blocker", activity.text(R.id.message_title))
+            assertEquals(
+                "Vesprel is downloading uBlock Origin from Mozilla. This happens only once.",
+                activity.text(R.id.message_text)
+            )
+        }
+    }
+
+    @Test
+    fun `a failed installation offers to try again`() {
+        withActivity { activity ->
+            engine.answerSearch(found = false)
+            engine.endInstallation(success = false)
+
+            assertTrue(activity.shows(R.id.retry))
+            assertFalse(activity.shows(R.id.spinner))
+            assertEquals("The ad blocker could not be installed", activity.text(R.id.message_title))
+            assertEquals(
+                "Check your Internet connection, then try again.",
+                activity.text(R.id.message_text)
+            )
+
+            activity.findViewById<Button>(R.id.retry).performClick()
+
+            assertEquals("Installing the ad blocker", activity.text(R.id.message_title))
+            engine.answerSearch(found = false)
+            assertEquals(2, engine.installations.size)
+        }
+    }
+
+    @Test
+    fun `the page takes the place of the message once uBlock Origin is installed`() {
+        withActivity { activity ->
+            engine.answerSearch(found = false)
+            engine.endInstallation(success = true)
+
+            assertFalse(activity.shows(R.id.message))
+            assertEquals(Color.WHITE, activity.barsColor())
+        }
+    }
+
+    @Test
+    fun `the message screen paints the bars with its own color`() {
+        withActivity { activity ->
+            engine.answerSearch(found = false)
+
+            assertEquals(activity.getColor(R.color.background), activity.barsColor())
+        }
+    }
+
+    @Test
+    fun `an installation goes on when the theme changes`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            engine.answerSearch(found = false)
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertTrue(controller.get().shows(R.id.spinner))
+            assertEquals(1, engine.installations.size)
+            engine.endInstallation(success = true)
+            assertFalse(controller.get().shows(R.id.message))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the messages are in French on a French phone`() {
+        withActivity { activity ->
+            engine.answerSearch(found = false)
+            assertEquals("Installation du bloqueur", activity.text(R.id.message_title))
+
+            engine.endInstallation(success = false)
+            assertEquals("Le bloqueur n'a pas pu être installé", activity.text(R.id.message_title))
+            assertEquals("Réessayer", activity.text(R.id.retry))
+        }
+    }
+
+    private fun withActivity(test: (MainActivity) -> Unit) =
+        Robolectric.buildActivity(MainActivity::class.java).use { test(it.setup().get()) }
+
+    private fun Activity.shows(id: Int): Boolean {
+        val view = findViewById<View>(id)
+        return generateSequence(view) { it.parent as? View }.all { it.visibility == View.VISIBLE }
+    }
+
+    private fun Activity.text(id: Int) = findViewById<TextView>(id).text.toString()
+
+    private fun Activity.barsColor() = (window.decorView.background as ColorDrawable).color
+
     /** The bars are transparent: what shows behind them is the window background. */
     private fun barsColor() =
         Robolectric.buildActivity(MainActivity::class.java).use { controller ->
-            (controller.setup().get().window.decorView.background as ColorDrawable).color
+            controller.setup().get().barsColor()
         }
 
     private fun insets(keyboard: Int) = WindowInsets.Builder()
