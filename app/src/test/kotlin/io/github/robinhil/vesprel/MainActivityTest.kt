@@ -1,6 +1,7 @@
 package io.github.robinhil.vesprel
 
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Insets
@@ -32,6 +33,7 @@ class MainActivityTest {
     private val engine get() = (RuntimeEnvironment.getApplication() as TestApp).engine
     private val releases get() = (RuntimeEnvironment.getApplication() as TestApp).releases
     private val apks get() = (RuntimeEnvironment.getApplication() as TestApp).apks
+    private val installer get() = (RuntimeEnvironment.getApplication() as TestApp).installer
 
     /** The phone enables the back callbacks for this target, Robolectric does not. */
     @Before
@@ -436,6 +438,130 @@ class MainActivityTest {
             assertEquals("Update failed", controller.get().text(R.id.update_title))
             assertEquals(1, apks.fetched.size)
         }
+    }
+
+    @Test
+    fun `the downloaded release is handed to Android`() {
+        withActivity { activity ->
+            activity.startUpdate()
+
+            assertEquals(listOf(File("vesprel.apk")), installer.installations.map { it.apk })
+        }
+    }
+
+    @Test
+    fun `a declined update is offered again`() {
+        withActivity { activity ->
+            activity.startUpdate()
+
+            installer.installations.single().end(InstallResult.DECLINED)
+
+            assertEquals("Update available", activity.text(R.id.update_title))
+            assertTrue(activity.shows(R.id.update_button))
+        }
+    }
+
+    @Test
+    fun `a failed installation says that the update failed`() {
+        withActivity { activity ->
+            activity.startUpdate()
+
+            installer.installations.single().end(InstallResult.FAILED)
+
+            assertEquals("Update failed", activity.text(R.id.update_title))
+        }
+    }
+
+    @Test
+    fun `the strip leaves once the update is installed`() {
+        withActivity { activity ->
+            activity.startUpdate()
+
+            installer.installations.single().end(InstallResult.INSTALLED)
+
+            assertFalse(activity.shows(R.id.update))
+        }
+    }
+
+    @Test
+    fun `a download that ends out of sight is installed once Vesprel is back`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            releases.answer(releaseJson("v999.0.0"))
+            controller.get().findViewById<Button>(R.id.update_button).performClick()
+            controller.pause().stop()
+
+            apks.end(File("vesprel.apk"))
+            assertEquals(0, installer.installations.size)
+
+            controller.restart().start().resume()
+            assertEquals(1, installer.installations.size)
+        }
+    }
+
+    @Test
+    fun `an update being installed stays so when the theme changes`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            controller.get().startUpdate()
+            installer.installations.single().commit()
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertEquals("Downloading", controller.get().text(R.id.update_title))
+            assertEquals(1, installer.installations.size)
+        }
+    }
+
+    @Test
+    fun `opening Vesprel again over the confirmation offers the update again`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            controller.get().startUpdate()
+            installer.installations.single().commit()
+
+            controller.newIntent(Intent(Intent.ACTION_MAIN))
+
+            assertEquals("Update available", controller.get().text(R.id.update_title))
+        }
+    }
+
+    @Test
+    fun `a task cleared under the confirmation offers the update again`() {
+        val first = Robolectric.buildActivity(MainActivity::class.java).setup()
+        first.get().startUpdate()
+        installer.installations.single().commit()
+        first.pause().stop().destroy()
+
+        withActivity { activity ->
+            assertEquals("Update available", activity.text(R.id.update_title))
+        }
+    }
+
+    @Test
+    fun `the app may install an update, and asks for nothing it does not use to do it`() {
+        val app = RuntimeEnvironment.getApplication()
+        val asked = app.packageManager
+            .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions
+            .orEmpty()
+            .toList()
+
+        assertTrue("android.permission.REQUEST_INSTALL_PACKAGES" in asked)
+        listOf(
+            "ENFORCE_UPDATE_OWNERSHIP",
+            "READ_EXTERNAL_STORAGE",
+            "REQUEST_DELETE_PACKAGES",
+            "UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+            "WRITE_EXTERNAL_STORAGE"
+        ).forEach { assertFalse(it, "android.permission.$it" in asked) }
+    }
+
+    private fun Activity.startUpdate() {
+        releases.answer(releaseJson("v999.0.0"))
+        findViewById<Button>(R.id.update_button).performClick()
+        apks.end(File("vesprel.apk"))
     }
 
     /**

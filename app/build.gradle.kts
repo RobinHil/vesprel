@@ -86,6 +86,7 @@ kotlin {
 val ktlint: Configuration by configurations.creating
 
 dependencies {
+    implementation(libs.ackpine.core)
     implementation(libs.geckoview)
 
     testImplementation(libs.junit)

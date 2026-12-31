@@ -14,6 +14,7 @@ class TestApp : VesprelApp() {
     override val engine = FakeEngine()
     override val releases = FakeFeed()
     override val apks = FakeApks()
+    override val installer = FakeInstaller()
 }
 
 /** A download as a test tells it: nothing ends until the test says so. */
@@ -36,6 +37,18 @@ class FakeApks : ApkStore {
     }
 
     fun end(apk: File?) = checkNotNull(pending)(apk)
+}
+
+/** Android's installer as a test tells it: nothing happens until the test says so. */
+class FakeInstaller : Installer {
+    /** One per installation asked, in order. */
+    val installations = mutableListOf<Installation>()
+
+    override fun install(apk: File, committed: () -> Unit, answer: (InstallResult) -> Unit) {
+        installations += Installation(apk, committed, answer)
+    }
+
+    class Installation(val apk: File, val commit: () -> Unit, val end: (InstallResult) -> Unit)
 }
 
 /**
