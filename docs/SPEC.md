@@ -248,8 +248,7 @@ classDiagram
   class Release {
     String version
     String apkUrl
-    String sha256
-    long size
+    String sha256Url
   }
   class UpdateState {
     <<in memory>>

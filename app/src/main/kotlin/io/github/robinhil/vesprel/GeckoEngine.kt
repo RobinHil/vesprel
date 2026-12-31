@@ -165,7 +165,7 @@ private class Prompts(private val accept: (id: String) -> Boolean) : PromptDeleg
  * There is a single view: a link that asks for a new window opens in it. Keeps whether there is a
  * previous page: the engine does not tell it again to an activity that comes later.
  */
-private class Navigation : NavigationDelegate {
+internal class Navigation : NavigationDelegate {
     val canGoBack = Observed(false)
 
     override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
@@ -177,7 +177,8 @@ private class Navigation : NavigationDelegate {
         request: NavigationDelegate.LoadRequest
     ): GeckoResult<AllowOrDeny>? {
         if (request.target != NavigationDelegate.TARGET_WINDOW_NEW) return null
-        session.loadUri(request.uri)
+        // The page chose the address: loadUri would load it as typed by the user.
+        session.load(GeckoSession.Loader().uri(request.uri).referrer(session))
         return GeckoResult.deny()
     }
 }
