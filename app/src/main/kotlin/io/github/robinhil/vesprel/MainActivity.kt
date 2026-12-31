@@ -1,6 +1,7 @@
 package io.github.robinhil.vesprel
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -39,6 +40,24 @@ class MainActivity : Activity() {
         app.blocker.observe(blockerObserver)
         app.engine.observeCanGoBack(backObserver)
         app.updater.observe(updateObserver)
+        // A new activity, not a restored one: the task was cleared, Android's confirmation with it.
+        if (savedInstanceState == null) app.updater.leaveInstall()
+    }
+
+    // singleTask: whatever was above this activity is gone, Android's confirmation included.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        app.updater.leaveInstall()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        app.updater.screenShown()
+    }
+
+    override fun onStop() {
+        app.updater.screenHidden()
+        super.onStop()
     }
 
     override fun onDestroy() {

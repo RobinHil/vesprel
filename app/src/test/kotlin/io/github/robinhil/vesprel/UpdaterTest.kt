@@ -7,6 +7,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+private val APK = File("vesprel.apk")
+
 /** Robolectric gives Android's JSON reader, which a plain JVM test lacks. */
 @RunWith(RobolectricTestRunner::class)
 class UpdaterTest {
@@ -72,7 +74,7 @@ class UpdaterTest {
     fun `the observer is told when the check answers`() {
         val feed = FakeFeed()
         val told = mutableListOf<UpdateState>()
-        val updater = Updater(feed, "1.3.0", FakeApks())
+        val updater = Updater(feed, "1.3.0", FakeApks(), FakeInstaller())
 
         updater.observe { told += it }
         feed.answer(releaseJson("v1.4.0"))
@@ -85,7 +87,7 @@ class UpdaterTest {
     fun `an observer that left is told nothing`() {
         val feed = FakeFeed()
         val told = mutableListOf<UpdateState>()
-        val updater = Updater(feed, "1.3.0", FakeApks())
+        val updater = Updater(feed, "1.3.0", FakeApks(), FakeInstaller())
 
         val observer: (UpdateState) -> Unit = { told += it }
         updater.observe(observer)
@@ -99,7 +101,7 @@ class UpdaterTest {
     fun `a launch deletes what an earlier one left`() {
         val apks = FakeApks()
 
-        Updater(FakeFeed(), "1.3.0", apks)
+        Updater(FakeFeed(), "1.3.0", apks, FakeInstaller())
 
         assertEquals(1, apks.clears)
     }
@@ -139,16 +141,175 @@ class UpdaterTest {
     @Test
     fun `without a newer release nothing is downloaded`() {
         val apks = FakeApks()
-        val updater = Updater(FakeFeed(), "1.3.0", apks)
+        val updater = Updater(FakeFeed(), "1.3.0", apks, FakeInstaller())
 
         updater.download()
 
         assertEquals(emptyList<Release>(), apks.fetched)
     }
 
-    private fun updaterWithRelease(apks: FakeApks): Pair<Updater, List<UpdateState>> {
+    @Test
+    fun `a ready file is handed to Android at once when the app is on screen`() {
+        val installer = FakeInstaller()
+        val apks = FakeApks()
+        val (updater) = updaterWithRelease(apks, installer)
+        updater.screenShown()
+
+        updater.download()
+        apks.end(APK)
+
+        assertEquals(listOf(APK), installer.installations.map { it.apk })
+    }
+
+    @Test
+    fun `a download that ends in the background is installed once the app is back`() {
+        val installer = FakeInstaller()
+        val apks = FakeApks()
+        val (updater) = updaterWithRelease(apks, installer)
+        updater.screenShown()
+        updater.download()
+        updater.screenHidden()
+
+        apks.end(APK)
+        assertEquals(0, installer.installations.size)
+
+        updater.screenShown()
+        assertEquals(1, installer.installations.size)
+    }
+
+    @Test
+    fun `an app left before Android is asked to confirm is asked again once back`() {
+        val apks = FakeApks()
+        val (updater, installer, told) = installing(apks)
+        val before = apks.clears
+        updater.screenHidden()
+
+        installer.installations.single().commit()
+        updater.leaveInstall()
+
+        assertEquals(before, apks.clears)
+        assertEquals(UpdateState.Installing(release(), APK), told.last())
+
+        updater.screenShown()
+
+        assertEquals(listOf(APK, APK), installer.installations.map { it.apk })
+        installer.installations.first().end(InstallResult.DECLINED)
+        assertEquals(UpdateState.Installing(release(), APK), told.last())
+    }
+
+    @Test
+    fun `an installation is asked once, whatever the screens do meanwhile`() {
+        val (updater, installer) = installing()
+
+        updater.screenShown()
+        updater.screenHidden()
+        updater.screenHidden()
+        updater.screenShown()
+
+        assertEquals(1, installer.installations.size)
+    }
+
+    @Test
+    fun `the file is deleted once Android holds its copy`() {
+        val apks = FakeApks()
+        val (_, installer, told) = installing(apks)
+        val before = apks.clears
+
+        installer.installations.single().commit()
+
+        assertEquals(before + 1, apks.clears)
+        assertEquals(UpdateState.Installing(release(), APK), told.last())
+    }
+
+    @Test
+    fun `each end of an installation deletes the file and says where the update stands`() {
+        mapOf(
+            InstallResult.INSTALLED to UpdateState.None,
+            InstallResult.DECLINED to UpdateState.Available(release()),
+            InstallResult.FAILED to UpdateState.Failed
+        ).forEach { (result, state) ->
+            val apks = FakeApks()
+            val (_, installer, told) = installing(apks)
+            val before = apks.clears
+
+            installer.installations.single().end(result)
+
+            assertEquals(state, told.last())
+            assertEquals(before + 1, apks.clears)
+        }
+    }
+
+    @Test
+    fun `a declined update can be asked again`() {
+        val apks = FakeApks()
+        val (updater, installer) = installing(apks)
+        installer.installations.single().end(InstallResult.DECLINED)
+
+        updater.download()
+        apks.end(APK)
+
+        assertEquals(2, apks.fetched.size)
+        assertEquals(2, installer.installations.size)
+    }
+
+    @Test
+    fun `a confirmation removed from the screen counts as declined`() {
+        val (updater, installer, told) = installing()
+        installer.installations.single().commit()
+
+        updater.leaveInstall()
+
+        assertEquals(UpdateState.Available(release()), told.last())
+    }
+
+    @Test
+    fun `before Android is asked to confirm there is nothing to leave`() {
+        val (updater, _, told) = installing()
+
+        updater.leaveInstall()
+
+        assertEquals(UpdateState.Installing(release(), APK), told.last())
+    }
+
+    @Test
+    fun `an installation that was left changes nothing anymore`() {
+        val apks = FakeApks()
+        val (updater, installer, told) = installing(apks)
+        val left = installer.installations.single()
+        left.commit()
+        updater.leaveInstall()
+        updater.download()
+        val before = apks.clears
+
+        left.commit()
+        left.end(InstallResult.FAILED)
+
+        assertEquals(UpdateState.Downloading, told.last())
+        assertEquals(before, apks.clears)
+    }
+
+    private data class Installation(
+        val updater: Updater,
+        val installer: FakeInstaller,
+        val told: List<UpdateState>
+    )
+
+    /** An update on screen, downloaded and handed to Android. */
+    private fun installing(apks: FakeApks = FakeApks()): Installation {
+        val installer = FakeInstaller()
+        val (updater, told) = updaterWithRelease(apks, installer)
+        updater.screenShown()
+        updater.download()
+        apks.end(APK)
+        return Installation(updater, installer, told)
+    }
+
+    private fun updaterWithRelease(
+        apks: FakeApks,
+        installer: FakeInstaller = FakeInstaller()
+    ): Pair<Updater, List<UpdateState>> {
         val feed = FakeFeed()
-        val updater = Updater(feed, "1.3.0", apks)
+        val updater = Updater(feed, "1.3.0", apks, installer)
         feed.answer(releaseJson("v1.4.0"))
         val told = mutableListOf<UpdateState>()
         updater.observe { told += it }

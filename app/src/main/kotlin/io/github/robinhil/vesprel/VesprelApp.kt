@@ -12,6 +12,8 @@ open class VesprelApp : Application() {
     // Lazy: an application has no cache directory before Android has set it up.
     open val apks: ApkStore by lazy { CacheApkStore(this) }
 
+    open val installer: Installer by lazy { AckpineInstaller(this) }
+
     /** Another package for uBlock Origin, read once, when [blocker] is created. */
     var blockerUrl: String? = null
 
@@ -21,6 +23,6 @@ open class VesprelApp : Application() {
     /** Lives as long as the process: GitHub is asked once per launch. */
     val updater by lazy {
         val info = packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-        Updater(releases, info.versionName.orEmpty(), apks)
+        Updater(releases, info.versionName.orEmpty(), apks, installer)
     }
 }

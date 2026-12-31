@@ -15,18 +15,38 @@ sealed interface UpdateState {
 
     data object Downloading : UpdateState
 
-    /** [apk] is the file of [release] and passed every check: it is ready to be installed. */
+    /**
+     * [apk] is the file of [release] and passed every check. The file is deleted once Android holds
+     * its own copy and can show its confirmation.
+     */
     data class Installing(val release: Release, val apk: File) : UpdateState
 
     data object Failed : UpdateState
 }
 
 /**
- * Looks once for a release newer than the [installed] version, and downloads it when asked (D006).
- * A check that fails is the same as no update.
+ * Looks once for a release newer than the [installed] version, and downloads and installs it when
+ * asked (D006). A check that fails is the same as no update.
  */
-class Updater(feed: ReleaseFeed, installed: String, private val apks: ApkStore) {
+class Updater(
+    feed: ReleaseFeed,
+    installed: String,
+    private val apks: ApkStore,
+    private val installer: Installer
+) {
     private val state = Observed<UpdateState>(UpdateState.None)
+
+    // A count: Android may show the next activity before it stops the previous one.
+    private var screens = 0
+
+    /** The installation handed to Android. What an earlier one answers is ignored. */
+    private var installation: Any? = null
+
+    /** Whether Android was asked to confirm [installation]. */
+    private var committed = false
+
+    /** Android was asked while the app was out of sight, so it blocks that confirmation. */
+    private var blocked = false
 
     init {
         apks.clear()
@@ -36,13 +56,44 @@ class Updater(feed: ReleaseFeed, installed: String, private val apks: ApkStore) 
         }
     }
 
-    /** Downloads and checks the available release. Does nothing when none is waiting. */
+    /**
+     * Downloads and checks the available release, then installs it. Does nothing when none is
+     * waiting.
+     */
     fun download() {
         val release = (state.value as? UpdateState.Available)?.release ?: return
         state.value = UpdateState.Downloading
         apks.fetch(release) { apk ->
             state.value = apk?.let { UpdateState.Installing(release, it) } ?: UpdateState.Failed
+            install()
         }
+    }
+
+    /**
+     * An activity of the app is visible. Android blocks a confirmation asked from the background,
+     * so an installation waits for this.
+     */
+    fun screenShown() {
+        screens++
+        // Ask again: the file is still there.
+        if (blocked) {
+            blocked = false
+            installation = null
+        }
+        install()
+    }
+
+    fun screenHidden() {
+        screens--
+    }
+
+    /**
+     * Android's confirmation was removed from the screen without an answer, which counts as
+     * declining it. Does nothing before Android was asked.
+     */
+    fun leaveInstall() {
+        val release = (state.value as? UpdateState.Installing)?.release ?: return
+        if (committed) end(UpdateState.Available(release))
     }
 
     /** Tells [observer] where the update stands at once, then at each change. */
@@ -50,6 +101,45 @@ class Updater(feed: ReleaseFeed, installed: String, private val apks: ApkStore) 
 
     /** Does nothing when another observer took the place of [observer]. */
     fun stopObserving(observer: (UpdateState) -> Unit) = state.stopObserving(observer)
+
+    private fun install() {
+        val installing = state.value as? UpdateState.Installing ?: return
+        if (screens == 0 || installation != null) return
+        val current = Any()
+        installation = current
+        installer.install(
+            installing.apk,
+            committed = {
+                if (installation === current) {
+                    if (screens == 0) {
+                        blocked = true
+                    } else {
+                        committed = true
+                        apks.clear()
+                    }
+                }
+            },
+            answer = { result ->
+                if (installation === current) {
+                    end(
+                        when (result) {
+                            InstallResult.INSTALLED -> UpdateState.None
+                            InstallResult.DECLINED -> UpdateState.Available(installing.release)
+                            InstallResult.FAILED -> UpdateState.Failed
+                        }
+                    )
+                }
+            }
+        )
+    }
+
+    private fun end(next: UpdateState) {
+        installation = null
+        committed = false
+        blocked = false
+        apks.clear()
+        state.value = next
+    }
 }
 
 /**
