@@ -333,9 +333,9 @@ uBlock Origin also downloads its own filter lists.
 ## 7. Non-functional requirements
 
 - Lightness: no background work in v1, one update check per launch, no UI
-  library. GeckoView is a complete browser engine, so the APK is expected
-  around 100 MB (the GeckoView library file alone is 94 MB). That is an
-  estimate: measure it in milestone 1.
+  library. GeckoView is a complete browser engine: the release APK of 0.1.0
+  measures 107 MB (107,458,186 bytes), with the native libraries compressed
+  (D023).
 - Robustness: a failure of GitHub or of an update check never prevents watching
   YouTube. After the first launch, a failure of addons.mozilla.org does not
   either.
@@ -370,10 +370,10 @@ and cannot be tested reliably in CI.
 
 ## 9. Risks and open questions
 
-### Unproven risks, to test first
+### Risks tested in milestone 1
 
-No recent proof was found that these work together. The whole project depends on
-the first three.
+No recent proof was found that these work together, so they were tested first.
+The whole project depends on the first three.
 
 | Risk | If it fails |
 | --- | --- |
@@ -385,6 +385,44 @@ the first three.
 
 Do not work around R1 or R2 (for example by faking the browser identity)
 without Robin's agreement: it would add upkeep.
+
+### Milestone 1 results
+
+All checks were made on the Pixel 8 with GeckoView 162.0.20261218144139.
+
+| Risk | Result | Date | Also tested with | Issue |
+| --- | --- | --- | --- | --- |
+| R1 | Pass | 2026-12-31 | Android 17 (CP4A.261205.008.B2), debug build of 74cdf11 | [#5](https://github.com/RobinHil/vesprel/issues/5) |
+| R2 | Pass | 2026-12-31 | Android 17 (API 37), debug build, uBlock Origin 1.78.2 | [#9](https://github.com/RobinHil/vesprel/issues/9) |
+| R3 | Pass | 2026-12-31 | Android 17; installation: released Vesprel 0.1.0; update: separate test build, uBlock Origin 1.77.4 to 1.78.2 | [#8](https://github.com/RobinHil/vesprel/issues/8) |
+| R4 | Pass | 2026-12-31 | Android 17 (CP4A.261205.008.B2), Vesprel 0.1.0 to 0.1.1, both released | [#15](https://github.com/RobinHil/vesprel/issues/15) |
+| R5 | Pass | 2026-12-31 | Android 17, separate test build | [#8](https://github.com/RobinHil/vesprel/issues/8) |
+
+What was seen, and how far each check goes:
+
+- R1: Google accepts the sign-in with a password, without refusing the browser.
+  Still signed in after a force stop and after a restart of the phone. The
+  password manager offered no autofill and the passkey was unusable: followed
+  in [#39](https://github.com/RobinHil/vesprel/issues/39).
+- R2: with "Block ads" on, no ad before or during the videos; with it off, ads
+  are back. No sponsored entry noticed on the home page or in the search
+  results with "Block ads" on, from memory, not a dedicated check.
+- R3: in airplane mode, at the first start of the released app, the failure
+  screen appeared, and once the network was back "Try again" opened YouTube.
+  Over adb, 1.77.4 was installed, then `update()` brought 1.78.2, read in the
+  log at the next launch.
+- R4: the release workflow published 0.1.0 with its APK and SHA-256, signed
+  with the release certificate, and it installed from the browser. The app
+  updated itself to 0.1.1 (1001) over that installation, keeping the sign-in
+  and uBlock Origin. With Android's confirmation declined first, 0.1.0 still
+  worked and the update was still offered. Developer verification: enforced
+  since 2026-09-30 in Brazil, Indonesia, Singapore and Thailand, announced
+  worldwide for 2027 without a date for France
+  ([guides](https://developer.android.com/developer-verification/guides)); both
+  installations worked on this phone. Follow-up in
+  [#35](https://github.com/RobinHil/vesprel/issues/35).
+- R5: "Block ads" off and on both survive a force stop, so the fallback above
+  is not needed.
 
 ### Lasting risks
 
