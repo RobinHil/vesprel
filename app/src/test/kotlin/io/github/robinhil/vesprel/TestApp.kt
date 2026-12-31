@@ -20,6 +20,13 @@ class FakeEngine : Engine {
     var reloads = 0
         private set
 
+    /** How many times the previous page was asked for. */
+    var backs = 0
+        private set
+
+    private var canGoBack = false
+    private var backObserver: ((Boolean) -> Unit)? = null
+
     /** The package addresses asked to be installed, in order. */
     val installations = mutableListOf<String>()
 
@@ -52,6 +59,19 @@ class FakeEngine : Engine {
         reloads++
     }
 
+    override fun observeCanGoBack(observer: (Boolean) -> Unit) {
+        backObserver = observer
+        observer(canGoBack)
+    }
+
+    override fun stopObservingCanGoBack() {
+        backObserver = null
+    }
+
+    override fun goBack() {
+        backs++
+    }
+
     override fun findExtension(id: String, answer: (Result<Extension?>) -> Unit) {
         searches += answer
     }
@@ -81,6 +101,12 @@ class FakeEngine : Engine {
         check(switch == null) { "Already switching" }
         switches += enabled
         switch = done
+    }
+
+    /** A page was opened or left, as the engine tells it. */
+    fun tellCanGoBack(value: Boolean) {
+        canGoBack = value
+        backObserver?.invoke(value)
     }
 
     /** Answers the oldest pending search, as the engine does some time after it was asked. */

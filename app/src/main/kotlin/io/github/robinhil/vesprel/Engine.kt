@@ -24,6 +24,16 @@ interface Engine {
     fun reload()
 
     /**
+     * Tells [observer] at once whether there is a previous page to go back to, then every change.
+     */
+    fun observeCanGoBack(observer: (Boolean) -> Unit)
+
+    fun stopObservingCanGoBack()
+
+    /** Goes to the previous page. */
+    fun goBack()
+
+    /**
      * Answers the extension [id], or null when it is not installed. The answer is a failure when
      * the engine cannot tell.
      */
