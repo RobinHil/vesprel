@@ -7,4 +7,6 @@
     <string name="install_failed_title">The ad blocker could not be installed</string>
     <string name="check_connection">Check your Internet connection, then try again.</string>
     <string name="try_again">Try again</string>
+    <string name="settings_title">Settings</string>
+    <string name="block_ads">Block ads</string>
 </resources>

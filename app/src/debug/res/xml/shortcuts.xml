@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build of res/xml/shortcuts.xml: only the package differs. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="settings"
+        android:shortcutShortLabel="@string/settings_title">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="io.github.robinhil.vesprel.MainActivity"
+            android:targetPackage="io.github.robinhil.vesprel.debug" />
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.github.robinhil.vesprel.SettingsActivity"
+            android:targetPackage="io.github.robinhil.vesprel.debug" />
+    </shortcut>
+</shortcuts>
