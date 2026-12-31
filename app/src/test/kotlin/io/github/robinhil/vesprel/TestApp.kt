@@ -135,6 +135,15 @@ class FakeEngine : Engine {
     /** Who asked to be told of [canGoBack] and has not left. */
     val backObservers = mutableSetOf<(Boolean) -> Unit>()
 
+    private val screen = Observed(ScreenRequest())
+
+    /** Who asked to be told what the page asks of the screen and has not left. */
+    val screenObservers = mutableSetOf<(ScreenRequest) -> Unit>()
+
+    /** How many times the page was asked to leave full screen. */
+    var fullScreenExits = 0
+        private set
+
     /** The package addresses asked to be installed, in order. */
     val installations = mutableListOf<String>()
 
@@ -185,6 +194,20 @@ class FakeEngine : Engine {
         backs++
     }
 
+    override fun observeScreen(observer: (ScreenRequest) -> Unit) {
+        screenObservers += observer
+        screen.observe(observer)
+    }
+
+    override fun stopObservingScreen(observer: (ScreenRequest) -> Unit) {
+        screenObservers -= observer
+        screen.stopObserving(observer)
+    }
+
+    override fun exitFullScreen() {
+        fullScreenExits++
+    }
+
     override fun findExtension(id: String, answer: (Result<Extension?>) -> Unit) {
         searches += answer
     }
@@ -219,6 +242,11 @@ class FakeEngine : Engine {
     /** A page was opened or left, as the engine tells it. */
     fun tellCanGoBack(value: Boolean) {
         canGoBack.value = value
+    }
+
+    /** The page asked something of the screen, as the engine tells it. */
+    fun tellScreen(request: ScreenRequest) {
+        screen.value = request
     }
 
     /** Answers the oldest pending search, as the engine does some time after it was asked. */

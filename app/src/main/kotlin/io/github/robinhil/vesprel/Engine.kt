@@ -1,10 +1,20 @@
 package io.github.robinhil.vesprel
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.view.View
 
 /** An installed extension, as the engine describes it. */
 data class Extension(val version: String, val enabled: Boolean)
+
+/**
+ * What the page asks of the screen: to be full screen, and an [orientation] while it is, one of the
+ * `ActivityInfo.SCREEN_ORIENTATION_*` values.
+ */
+data class ScreenRequest(
+    val fullScreen: Boolean = false,
+    val orientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+)
 
 /**
  * The web engine as the activity sees it. It keeps the page for the whole process, whatever
@@ -36,6 +46,15 @@ interface Engine {
 
     /** Goes to the previous page. */
     fun goBack()
+
+    /** Tells [observer] at once what the page asks of the screen, then every change. */
+    fun observeScreen(observer: (ScreenRequest) -> Unit)
+
+    /** Does nothing when another observer took the place of [observer]. */
+    fun stopObservingScreen(observer: (ScreenRequest) -> Unit)
+
+    /** Asks the page to leave full screen. */
+    fun exitFullScreen()
 
     /**
      * Answers the extension [id], or null when it is not installed. The answer is a failure when

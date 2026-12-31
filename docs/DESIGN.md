@@ -117,6 +117,9 @@ dark theme when YouTube allows it. Before the first paint, show `bars`, so
 that nothing flashes between the page and the system bars.
 
 In full screen, the system bars are hidden and nothing from the app is shown.
+The video is centered on black, clear of the camera hole. One back gesture
+leaves full screen. Bars swiped back over the video have light icons and leave
+at the next touch.
 
 ### Message screen
 
