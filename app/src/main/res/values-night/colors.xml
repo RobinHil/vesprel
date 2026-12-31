@@ -2,4 +2,7 @@
 <resources>
     <color name="bars">#0F0F0F</color>
     <color name="background">#1C2140</color>
+    <color name="panel">#14182F</color>
+    <color name="text">#E8EAFB</color>
+    <color name="text_secondary">#B9BEDC</color>
 </resources>

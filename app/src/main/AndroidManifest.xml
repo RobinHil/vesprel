@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The check for a newer release. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Passkeys: without these GeckoView skips Android's Credential Manager, so the phone's
          password manager is never asked. Firefox declares the same two. -->
     <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />

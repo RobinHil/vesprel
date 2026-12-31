@@ -29,6 +29,7 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
     private val engine get() = (RuntimeEnvironment.getApplication() as TestApp).engine
+    private val releases get() = (RuntimeEnvironment.getApplication() as TestApp).releases
 
     /** The phone enables the back callbacks for this target, Robolectric does not. */
     @Before
@@ -75,22 +76,22 @@ class MainActivityTest {
     @Test
     fun `the page stays between the system bars`() {
         Robolectric.buildActivity(MainActivity::class.java).use { controller ->
-            val page = controller.setup().get().findViewById<View>(R.id.page)
+            val browser = controller.setup().get().findViewById<View>(R.id.browser)
 
-            page.dispatchApplyWindowInsets(insets(keyboard = 0))
+            browser.dispatchApplyWindowInsets(insets(keyboard = 0))
 
-            assertEquals(listOf(0, 100, 0, 50), page.padding())
+            assertEquals(listOf(0, 100, 0, 50), browser.padding())
         }
     }
 
     @Test
     fun `the page ends above the keyboard`() {
         Robolectric.buildActivity(MainActivity::class.java).use { controller ->
-            val page = controller.setup().get().findViewById<View>(R.id.page)
+            val browser = controller.setup().get().findViewById<View>(R.id.browser)
 
-            page.dispatchApplyWindowInsets(insets(keyboard = 900))
+            browser.dispatchApplyWindowInsets(insets(keyboard = 900))
 
-            assertEquals(listOf(0, 100, 0, 900), page.padding())
+            assertEquals(listOf(0, 100, 0, 900), browser.padding())
         }
     }
 
@@ -257,6 +258,82 @@ class MainActivityTest {
             engine.endInstallation(null)
             assertEquals("Le bloqueur n'a pas pu être installé", activity.text(R.id.message_title))
             assertEquals("Réessayer", activity.text(R.id.retry))
+        }
+    }
+
+    @Test
+    fun `a newer release is told above the page`() {
+        withActivity { activity ->
+            releases.answer(releaseJson("v999.0.0"))
+
+            assertTrue(activity.shows(R.id.update))
+            assertEquals("Version 999.0.0", activity.text(R.id.update_version))
+            val browser = activity.findViewById<ViewGroup>(R.id.browser)
+            assertEquals(
+                listOf(R.id.update, R.id.page),
+                (0 until browser.childCount).map { browser.getChildAt(it).id }
+            )
+        }
+    }
+
+    @Test
+    fun `the strip pushes the page down`() {
+        withActivity { activity ->
+            releases.answer(releaseJson("v999.0.0"))
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val strip = activity.findViewById<View>(R.id.update)
+            assertTrue(strip.height > 0)
+            assertEquals(strip.bottom, activity.findViewById<View>(R.id.page).top)
+        }
+    }
+
+    @Test
+    fun `nothing is shown without a newer release`() {
+        withActivity { activity ->
+            assertFalse(activity.shows(R.id.update))
+
+            releases.answer(null)
+
+            assertFalse(activity.shows(R.id.update))
+        }
+    }
+
+    @Test
+    fun `the page does not wait for GitHub`() {
+        withActivity {
+            engine.answerSearch(UBLOCK)
+
+            assertEquals(1, releases.requests)
+            assertEquals(1, engine.homeRequests)
+        }
+    }
+
+    @Test
+    fun `a new activity shows the update without asking GitHub again`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            releases.answer(releaseJson("v999.0.0"))
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertTrue(controller.get().shows(R.id.update))
+            assertEquals(1, releases.requests)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the strip is in French on a French phone`() {
+        withActivity { activity ->
+            releases.answer(releaseJson("v999.0.0"))
+
+            val strip = activity.findViewById<ViewGroup>(R.id.update)
+            assertEquals(
+                "Mise à jour disponible",
+                (strip.getChildAt(0) as TextView).text.toString()
+            )
         }
     }
 
