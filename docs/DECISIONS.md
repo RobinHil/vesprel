@@ -142,8 +142,13 @@ An extra tap is fine if it makes things more solid.
   two other logos, a bird in teal and a setting sun in peach and plum.
 - Consequences: on 2026-12-31 the name was free on Google Play, the App Store,
   F-Droid, npm and PyPI, and no GitHub repository had it. `logo-mono.svg`
-  serves the themed icon and any notification. Both files carry an invisible
-  signature saying they were made with Claude.
+  serves the themed icon and any notification. Both original files came with an
+  invisible signature saying they were made with Claude.
+- Update (2026-12-31): the V and the star moved, at Robin's request, by -0.3
+  and +4.3 units of the 108 grid, so that the smallest circle around them is
+  centered on the ground. Shapes, sizes and colors are unchanged. The signature
+  covered the exact content of each file, so editing the drawing invalidated it
+  and it was removed from both.
 
 ## D012: Automated dependency updates and releases
 
@@ -253,3 +258,16 @@ An extra tap is fine if it makes things more solid.
 - Alternatives: opening them inside Vesprel, which has no address bar or tabs.
 - Consequences: Vesprel stays a YouTube app. Google sign-in must not be sent to
   the browser by mistake.
+
+## D021: System bars take the color of YouTube's page
+
+- Date: 2026-12-31, status: accepted
+- Context: around the page, the night blue of the app looked like a frame.
+- Decision: the bars and the unpainted page are `#FFFFFF` in the light theme
+  and `#0F0F0F` in the dark theme, the background of m.youtube.com.
+- Alternatives: transparent bars over the page (GeckoView would have to draw
+  under them, and YouTube to leave room); bars following the colors of the
+  video (a script in the page, more upkeep).
+- Consequences: two fixed values to change if YouTube changes its background.
+  The theme chosen in YouTube's own settings is not followed: if it differs
+  from the phone's, the bars differ from the page.

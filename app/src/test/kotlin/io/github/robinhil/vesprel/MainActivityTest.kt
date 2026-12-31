@@ -1,6 +1,8 @@
 package io.github.robinhil.vesprel
 
+import android.graphics.Color
 import android.graphics.Insets
+import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -73,6 +75,20 @@ class MainActivityTest {
             assertEquals(listOf(engine.created.first()), engine.released)
         }
     }
+
+    @Test
+    fun `the bars have the color of the YouTube page in both themes`() {
+        assertEquals(Color.WHITE, barsColor())
+
+        RuntimeEnvironment.setQualifiers("+night")
+        assertEquals(Color.rgb(15, 15, 15), barsColor())
+    }
+
+    /** The bars are transparent: what shows behind them is the window background. */
+    private fun barsColor() =
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            (controller.setup().get().window.decorView.background as ColorDrawable).color
+        }
 
     private fun insets(keyboard: Int) = WindowInsets.Builder()
         .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 100, 0, 50))
