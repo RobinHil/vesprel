@@ -15,13 +15,15 @@ class MainActivity : Activity() {
     /** Registered only while there is a previous page: without it, Android leaves the app. */
     private val previousPage = OnBackInvokedCallback { app.engine.goBack() }
 
+    private val updateObserver: (Release?) -> Unit = ::showUpdate
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         app.blockerUrl = intent.blockerUrl
 
         val page = findViewById<ViewGroup>(R.id.page)
-        page.fitBetweenBars()
+        findViewById<View>(R.id.browser).fitBetweenBars()
         pageView = app.engine.createView(this)
         // By default Android leaves a view without an id out of autofill: password managers would
         // see neither the web fields nor the site.
@@ -32,10 +34,12 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.retry).setOnClickListener { app.blocker.retry() }
         app.blocker.observe(::show)
         app.engine.observeCanGoBack(::takeBackGesture)
+        app.updater.observe(updateObserver)
     }
 
     override fun onDestroy() {
         app.blocker.stopObserving()
+        app.updater.stopObserving(updateObserver)
         app.engine.stopObservingCanGoBack()
         app.engine.releaseView(pageView)
         super.onDestroy()
@@ -66,6 +70,15 @@ class MainActivity : Activity() {
             setMessage(R.string.installing_title, R.string.installing_text)
         } else if (failed) {
             setMessage(R.string.install_failed_title, R.string.check_connection)
+        }
+    }
+
+    /** The strip above the page, shown only when there is a newer release. */
+    private fun showUpdate(release: Release?) {
+        findViewById<View>(R.id.update).showIf(release != null)
+        if (release != null) {
+            findViewById<TextView>(R.id.update_version).text =
+                getString(R.string.update_version, release.version)
         }
     }
 

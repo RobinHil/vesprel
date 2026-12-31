@@ -5,7 +5,33 @@ import android.view.View
 
 class TestApp : VesprelApp() {
     override val engine = FakeEngine()
+    override val releases = FakeFeed()
 }
+
+/** GitHub as a test tells it: nothing is answered until the test does. */
+class FakeFeed : ReleaseFeed {
+    var requests = 0
+        private set
+
+    private var pending: ((String?) -> Unit)? = null
+
+    override fun latest(answer: (String?) -> Unit) {
+        requests++
+        pending = answer
+    }
+
+    fun answer(body: String?) = checkNotNull(pending)(body)
+}
+
+/** What GitHub answers for a release tagged [tag] that holds [files]. */
+fun releaseJson(tag: String, files: List<String> = releaseFiles(tag.removePrefix("v"))): String {
+    val assets = files.joinToString {
+        """{"name": "$it", "browser_download_url": "https://example.org/$it"}"""
+    }
+    return """{"tag_name": "$tag", "assets": [$assets]}"""
+}
+
+fun releaseFiles(version: String) = listOf("vesprel-$version.apk", "vesprel-$version.apk.sha256")
 
 /** uBlock Origin as a test engine tells it. */
 val UBLOCK = Extension(version = "1.77.4", enabled = true)

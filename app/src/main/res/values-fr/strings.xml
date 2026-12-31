@@ -8,4 +8,6 @@
     <string name="try_again">Réessayer</string>
     <string name="settings_title">Réglages</string>
     <string name="block_ads">Bloquer les pubs</string>
+    <string name="update_available">Mise à jour disponible</string>
+    <string name="update_version">Version %1$s</string>
 </resources>
