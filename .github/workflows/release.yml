@@ -19,6 +19,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Holds the signing secrets and only accepts v* tags (D024).
+    environment: release
     env:
       # SHA-256 of the release certificate, public. Android refuses an update
       # signed with another one, so no other APK may be published.

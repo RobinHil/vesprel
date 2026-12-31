@@ -302,3 +302,23 @@ An extra tap is fine if it makes things more solid.
   twice as big at each update).
 - Consequences: Android extracts the libraries at installation, so the app
   takes about 290 MB on the phone instead of 212 MB. Nothing to maintain.
+
+## D024: Hardening of releases and dependency updates
+
+- Date: 2026-12-31, status: accepted
+- Context: a release signs the app that updates itself on the phone, and a
+  dependency version may be withdrawn or flagged in the days after it comes out.
+- Decision: the signing secrets belong to the GitHub environment `release`,
+  which only accepts `v*` tags, and only the release job runs in it. Renovate
+  waits 3 days after a release before proposing it. GeckoView is the exception:
+  it carries the browser's security fixes, so it is proposed at once, in its own
+  PR, outside the weekly schedule. The JDK waits for no age either: Adoptium
+  gives no release date.
+- Alternatives: signing secrets for the whole repository; the same wait for
+  GeckoView (security fixes three days later); raising every update that has no
+  release date (`timestamp-optional`), which would also skip the wait when a
+  date cannot be read.
+- Consequences: the secrets are set on the environment. An update without a
+  release date stays under "Pending Status Checks" in the dashboard until the
+  date is read or a rule exempts it. Security alerts do not wait (Renovate's
+  default).

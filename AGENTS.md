@@ -58,7 +58,7 @@ versions are in `gradle/libs.versions.toml`.
 - The application ID never changes (D017).
 - "Browser check" means a check on the phone: `just dev`, then
   `adb exec-out screencap -p`, in light and dark, English and French.
-- Dependency updates come from Renovate (D012), not Dependabot.
+- Dependency updates come from Renovate (D012, D024), not Dependabot.
 
 ## Languages
 
@@ -73,7 +73,7 @@ PRs target `dev`, the default branch, and are squashed. `main` only receives
 releases, fast-forwarded from `dev` by `/release`, which publishes by pushing a
 tag `vMAJOR.MINOR.PATCH`, each part from 0 to 999, on `main`.
 `.github/workflows/release.yml` then publishes the signed APK and its SHA-256,
-only if it carries the release certificate. No file holds the version: tag
-`v1.2.3` gives the name `1.2.3` and the code `1002003`
-(`MAJOR * 1000000 + MINOR * 1000 + PATCH`). Other builds are `0.1.0`, code 1,
-and their release APK is unsigned.
+only if it carries the release certificate; the signing secrets are in the
+`release` environment. No file holds the version: `v1.2.3` is name `1.2.3`, code
+`1002003` (`MAJOR * 1000000 + MINOR * 1000 + PATCH`). Other builds are `0.1.0`,
+code 1, and their release APK is unsigned.
