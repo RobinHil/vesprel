@@ -33,4 +33,3 @@ clean:
 brand:
     rsvg-convert -w 288 -h 288 --page-width 432 --page-height 432 --left 72 --top 72 assets/brand/logo.svg -o {{ res }}/ic_launcher_foreground.png
     rsvg-convert -w 288 -h 288 --page-width 432 --page-height 432 --left 72 --top 72 assets/brand/logo-mono.svg -o {{ res }}/ic_launcher_monochrome.png
-    rsvg-convert -w 640 -h 640 assets/brand/logo.svg -o {{ res }}/logo.png

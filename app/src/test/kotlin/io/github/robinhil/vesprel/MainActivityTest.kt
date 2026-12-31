@@ -1,22 +1,83 @@
 package io.github.robinhil.vesprel
 
+import android.graphics.Insets
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
-    @Test
-    fun `the launch screen shows the logo`() {
-        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
-            val logo = controller.setup().get().findViewById<View>(R.id.logo)
+    private val engine get() = (RuntimeEnvironment.getApplication() as TestApp).engine
 
-            assertTrue(logo.isShown)
-            assertEquals("Vesprel", logo.contentDescription)
+    @Test
+    fun `the page is all the activity shows`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val page = controller.setup().get().findViewById<ViewGroup>(R.id.page)
+
+            assertEquals(1, page.childCount)
+            assertSame(engine.created.single(), page.getChildAt(0))
         }
     }
+
+    @Test
+    fun `the page stays between the system bars`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val page = controller.setup().get().findViewById<View>(R.id.page)
+
+            page.dispatchApplyWindowInsets(insets(keyboard = 0))
+
+            assertEquals(listOf(0, 100, 0, 50), page.padding())
+        }
+    }
+
+    @Test
+    fun `the page ends above the keyboard`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val page = controller.setup().get().findViewById<View>(R.id.page)
+
+            page.dispatchApplyWindowInsets(insets(keyboard = 900))
+
+            assertEquals(listOf(0, 100, 0, 900), page.padding())
+        }
+    }
+
+    @Test
+    fun `a rotation keeps the activity and its page`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+
+            RuntimeEnvironment.setQualifiers("+land")
+            controller.configurationChange()
+
+            assertSame(activity, controller.get())
+            assertEquals(1, engine.created.size)
+        }
+    }
+
+    @Test
+    fun `a change of theme hands the page over to the new activity`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertEquals(2, engine.created.size)
+            assertEquals(listOf(engine.created.first()), engine.released)
+        }
+    }
+
+    private fun insets(keyboard: Int) = WindowInsets.Builder()
+        .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 100, 0, 50))
+        .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard))
+        .build()
+
+    private fun View.padding() = listOf(paddingLeft, paddingTop, paddingRight, paddingBottom)
 }
