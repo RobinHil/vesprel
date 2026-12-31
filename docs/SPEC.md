@@ -78,6 +78,8 @@ loads.
 
 1. The user taps the sign-in button of the YouTube page.
 2. Google's sign-in pages open in the same view, still without a browser bar.
+   The phone's password manager offers the login saved for the website, and
+   holds the passkey if Google asks for one (D022).
 3. YouTube reloads, signed in.
 
 Outcome: subscriptions, recommendations and history are those of the account,
@@ -355,7 +357,7 @@ and cannot be tested reliably in CI.
 | Flow | Unit | Device |
 | --- | --- | --- |
 | F1 | Screen for each state: missing, installing, failed, installed. The links screen shows once. | Fresh install with network: YouTube opens with uBlock Origin enabled. In airplane mode: screen 3, then success after a retry. |
-| F2 | None | Sign in, force stop, reopen: still signed in. Same after an app update. |
+| F2 | The page takes part in autofill. The passkey permissions are declared. | The password manager offers the login on Google's page, and a passkey signs in. Sign in, force stop, reopen: still signed in. Same after an app update. |
 | F3 | Strip hidden in full screen. Which addresses stay in the app and which go to the browser. | Play 10 videos from different channels, signed in: no ad. Enter and leave full screen. Tap an external link in a description: the phone's browser opens. |
 | F4 | Accepted and refused links | Tap a youtube.com and a youtu.be link in another app, with Vesprel closed, then open. |
 | F5 | A load error leads to screen 6, and retry loads the same page | Airplane mode, then retry. |

@@ -17,6 +17,9 @@ class MainActivity : Activity() {
         val page = findViewById<ViewGroup>(R.id.page)
         page.setOnApplyWindowInsetsListener(::fitBetweenBars)
         pageView = engine.createView(this)
+        // By default Android leaves a view without an id out of autofill: password managers would
+        // see neither the web fields nor the site.
+        pageView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
         page.addView(pageView)
     }
 

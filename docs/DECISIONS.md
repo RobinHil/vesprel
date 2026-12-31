@@ -271,3 +271,21 @@ An extra tap is fine if it makes things more solid.
 - Consequences: two fixed values to change if YouTube changes its background.
   The theme chosen in YouTube's own settings is not followed: if it differs
   from the phone's, the bars differ from the page.
+
+## D022: Passkeys go through the phone's password manager
+
+- Date: 2026-12-31, status: proposed
+- Context: the Google Play services API for browsers serves only those of its
+  own list (https://wiki.mozilla.org/Security/Web_Authentication), and rejects
+  Vesprel on the phone. Android's Credential Manager lets an app ask for a
+  passkey in the name of a website, and leaves the password manager to accept
+  that app or not.
+- Decision: declare the two Credential Manager permissions that Firefox
+  declares, so GeckoView uses Credential Manager. The user adds Vesprel to the
+  trusted apps of the password manager, when it asks for it.
+- Alternatives: passwords only, no permission; passing for a listed browser
+  (ruled out).
+- Consequences: a trusted Vesprel can ask for the passkey of any website, as a
+  browser can, each use still confirmed on the phone. Trust is tied to the
+  application ID and the signing key, so the released app and the debug build
+  are trusted separately. No code to maintain.
