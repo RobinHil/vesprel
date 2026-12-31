@@ -105,6 +105,11 @@ System `sans-serif`, two weights: 400 and 500 (`sans-serif-medium`).
 
 ## Components and states
 
+### Launch
+
+The Android splash screen: the logo as a 160 circle on `background`, the same
+size in both themes, shown however the app is started.
+
 ### Page
 
 Fills the space between the system bars. The page follows the phone's light or
