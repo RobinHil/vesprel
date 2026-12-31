@@ -3,6 +3,9 @@
     <!-- The background of YouTube's mobile page. -->
     <color name="bars">#FFFFFF</color>
     <color name="background">#F8F9FF</color>
+    <color name="panel">#E3E7FA</color>
+    <color name="text">#1B1F3B</color>
+    <color name="text_secondary">#4C5272</color>
     <!-- Same in both themes. -->
     <color name="logo_ground">#28337A</color>
 </resources>
