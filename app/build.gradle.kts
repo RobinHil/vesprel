@@ -4,7 +4,12 @@ plugins {
 
 android {
     namespace = "io.github.robinhil.vesprel"
-    compileSdk = 37
+    // GeckoView 162 asks for 37.2 to compile; the phone requirement stays API 37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.robinhil.vesprel"
@@ -46,6 +51,8 @@ kotlin {
 val ktlint: Configuration by configurations.creating
 
 dependencies {
+    implementation(libs.geckoview)
+
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 
