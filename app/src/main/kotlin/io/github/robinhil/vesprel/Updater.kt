@@ -17,7 +17,7 @@ sealed interface UpdateState {
 
     /**
      * [apk] is the file of [release] and passed every check. The file is deleted once Android holds
-     * its own copy.
+     * its own copy and can show its confirmation.
      */
     data class Installing(val release: Release, val apk: File) : UpdateState
 
@@ -44,6 +44,9 @@ class Updater(
 
     /** Whether Android was asked to confirm [installation]. */
     private var committed = false
+
+    /** Android was asked while the app was out of sight, so it blocks that confirmation. */
+    private var blocked = false
 
     init {
         apks.clear()
@@ -72,6 +75,11 @@ class Updater(
      */
     fun screenShown() {
         screens++
+        // Ask again: the file is still there.
+        if (blocked) {
+            blocked = false
+            installation = null
+        }
         install()
     }
 
@@ -103,8 +111,12 @@ class Updater(
             installing.apk,
             committed = {
                 if (installation === current) {
-                    committed = true
-                    apks.clear()
+                    if (screens == 0) {
+                        blocked = true
+                    } else {
+                        committed = true
+                        apks.clear()
+                    }
                 }
             },
             answer = { result ->
@@ -124,6 +136,7 @@ class Updater(
     private fun end(next: UpdateState) {
         installation = null
         committed = false
+        blocked = false
         apks.clear()
         state.value = next
     }

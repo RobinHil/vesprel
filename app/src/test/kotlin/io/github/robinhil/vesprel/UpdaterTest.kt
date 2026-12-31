@@ -178,6 +178,26 @@ class UpdaterTest {
     }
 
     @Test
+    fun `an app left before Android is asked to confirm is asked again once back`() {
+        val apks = FakeApks()
+        val (updater, installer, told) = installing(apks)
+        val before = apks.clears
+        updater.screenHidden()
+
+        installer.installations.single().commit()
+        updater.leaveInstall()
+
+        assertEquals(before, apks.clears)
+        assertEquals(UpdateState.Installing(release(), APK), told.last())
+
+        updater.screenShown()
+
+        assertEquals(listOf(APK, APK), installer.installations.map { it.apk })
+        installer.installations.first().end(InstallResult.DECLINED)
+        assertEquals(UpdateState.Installing(release(), APK), told.last())
+    }
+
+    @Test
     fun `an installation is asked once, whatever the screens do meanwhile`() {
         val (updater, installer) = installing()
 

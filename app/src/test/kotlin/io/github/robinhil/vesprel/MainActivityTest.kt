@@ -540,7 +540,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun `the app may install an update, and asks for nothing it does not use to do it`() {
+    fun `the app may install an update, without what the installer library has no use for`() {
         val app = RuntimeEnvironment.getApplication()
         val asked = app.packageManager
             .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
