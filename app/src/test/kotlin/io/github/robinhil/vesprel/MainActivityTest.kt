@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Insets
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Looper
@@ -14,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.Button
+import android.widget.ScrollView
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import java.io.File
@@ -30,7 +32,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
+import org.xmlpull.v1.XmlPullParser
 
+private const val ANDROID = "http://schemas.android.com/apk/res/android"
 private const val VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 @RunWith(RobolectricTestRunner::class)
@@ -236,7 +240,7 @@ class MainActivityTest {
             engine.answerSearch(null)
 
             assertTrue(activity.shows(R.id.spinner))
-            assertFalse(activity.shows(R.id.retry))
+            assertFalse(activity.shows(R.id.message_button))
             assertEquals("Installing the ad blocker", activity.text(R.id.message_title))
             assertEquals(
                 "Vesprel is downloading uBlock Origin from Mozilla. This happens only once.",
@@ -251,7 +255,7 @@ class MainActivityTest {
             engine.answerSearch(null)
             engine.endInstallation(null)
 
-            assertTrue(activity.shows(R.id.retry))
+            assertTrue(activity.shows(R.id.message_button))
             assertFalse(activity.shows(R.id.spinner))
             assertEquals("The ad blocker could not be installed", activity.text(R.id.message_title))
             assertEquals(
@@ -259,9 +263,11 @@ class MainActivityTest {
                 activity.text(R.id.message_text)
             )
 
-            activity.findViewById<Button>(R.id.retry).performClick()
+            activity.findViewById<Button>(R.id.message_button).performClick()
 
             assertEquals("Installing the ad blocker", activity.text(R.id.message_title))
+            assertTrue(activity.shows(R.id.spinner))
+            assertFalse(activity.shows(R.id.message_button))
             engine.answerSearch(null)
             assertEquals(2, engine.installations.size)
         }
@@ -312,8 +318,46 @@ class MainActivityTest {
 
             engine.endInstallation(null)
             assertEquals("Le bloqueur n'a pas pu être installé", activity.text(R.id.message_title))
-            assertEquals("Réessayer", activity.text(R.id.retry))
+            assertEquals("Réessayer", activity.text(R.id.message_button))
         }
+    }
+
+    @Test
+    fun `a message screen scrolls to its button when its content no longer fits`() {
+        RuntimeEnvironment.setQualifiers("+w640dp-h320dp-land")
+        RuntimeEnvironment.setFontScale(2f)
+        withActivity { activity ->
+            engine.answerSearch(null)
+            engine.endInstallation(null)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val screen = activity.findViewById<ScrollView>(R.id.message)
+            val button = activity.findViewById<View>(R.id.message_button)
+            assertTrue(screen.canScrollVertically(1))
+
+            screen.scrollTo(0, screen.getChildAt(0).height - screen.height)
+
+            val shown = Rect()
+            assertTrue(button.getLocalVisibleRect(shown))
+            assertEquals(button.height, shown.height())
+        }
+    }
+
+    /** The list Android's settings offer: LocaleConfig answers nothing under Robolectric. */
+    @Test
+    fun `Vesprel declares English and French as its languages`() {
+        val xml = RuntimeEnvironment.getApplication().resources
+            .getXml(R.xml._generated_res_locale_config)
+
+        val declared = buildList {
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType == XmlPullParser.START_TAG && xml.name == "locale") {
+                    add(xml.getAttributeValue(ANDROID, "name"))
+                }
+            }
+        }
+
+        assertEquals(listOf("en", "fr"), declared)
     }
 
     @Test

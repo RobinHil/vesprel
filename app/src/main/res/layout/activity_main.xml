@@ -60,7 +60,8 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- Screens 02 and 03. Clickable, so that no touch reaches the page underneath. -->
+    <!-- Screens 02, 03, 04 and 06, filled by MessageScreen. It scrolls when its content no longer
+         fits. Clickable, so that no touch reaches the page underneath. -->
     <ScrollView
         android:id="@+id/message"
         android:layout_width="match_parent"
@@ -85,14 +86,21 @@
                 android:gravity="center_vertical"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/message_logo" />
+
                 <TextView
                     android:id="@+id/message_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp"
                     android:accessibilityHeading="true"
                     android:fontFamily="sans-serif-medium"
                     android:lineHeight="36sp"
-                    android:textColor="?android:attr/textColorPrimary"
+                    android:textColor="@color/text"
                     android:textSize="28sp" />
 
                 <TextView
@@ -101,29 +109,33 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:lineHeight="24sp"
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
             </LinearLayout>
 
-            <FrameLayout
+            <!-- The action area: what it holds sits at its bottom. -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="104dp">
+                android:gravity="bottom|center_horizontal"
+                android:minHeight="104dp"
+                android:orientation="vertical">
 
+                <!-- Centered in the height of a button. -->
                 <ProgressBar
                     android:id="@+id/spinner"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:contentDescription="@string/installing_spinner" />
+                    android:layout_marginBottom="4dp"
+                    android:contentDescription="@string/installing_spinner"
+                    android:indeterminateDrawable="@drawable/spinner" />
 
                 <Button
-                    android:id="@+id/retry"
+                    android:id="@+id/message_button"
+                    style="@style/Widget.Vesprel.Button"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom"
-                    android:minHeight="48dp"
-                    android:text="@string/try_again" />
-            </FrameLayout>
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </merge>

@@ -63,6 +63,8 @@ android {
 
     androidResources {
         localeFilters += listOf("en", "fr")
+        // Lets Android's settings give Vesprel its own language.
+        generateLocaleConfig = true
     }
 
     lint {

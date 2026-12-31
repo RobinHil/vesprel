@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A quarter of a circle turning on its track, 40 wide with a stroke of 4. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="40dp"
+            android:height="40dp"
+            android:viewportWidth="40"
+            android:viewportHeight="40">
+
+            <path
+                android:pathData="M20,3a17,17 0,1 1,0 34a17,17 0,1 1,0 -34"
+                android:strokeColor="@color/track"
+                android:strokeWidth="4" />
+
+            <group
+                android:name="turning"
+                android:pivotX="20"
+                android:pivotY="20">
+                <path
+                    android:pathData="M20,3a17,17 0,0 1,17 17"
+                    android:strokeColor="@color/accent"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="4" />
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="turning">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="1000"
+                android:interpolator="@android:interpolator/linear"
+                android:propertyName="rotation"
+                android:repeatCount="infinite"
+                android:valueFrom="0"
+                android:valueTo="360"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>
