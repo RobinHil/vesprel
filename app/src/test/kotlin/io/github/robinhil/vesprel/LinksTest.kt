@@ -30,7 +30,7 @@ class LinksTest {
             "https://youtu.be/abc?si=x%26y&t=42",
             "https://www.youtube.com/results?search_query=a+b%20c#top",
             "https://www.youtube.com/@name/videos",
-            "https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.org%2F"
+            "https://youtu.be/redirect"
         ).forEach { assertEquals(it, youtubeAddress(it)) }
     }
 
@@ -60,6 +60,21 @@ class LinksTest {
             "https://example.org/https://youtube.com/",
             "https://example.org?u=https://youtube.com/",
             "https://example.org#@youtube.com"
+        )
+    }
+
+    @Test
+    fun `the redirect page of YouTube is refused, it leads to other sites`() {
+        refused(
+            "https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.org%2F",
+            "http://youtube.com/redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://m.youtube.com/redirect/?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com//redirect",
+            "https://youtube.com/%72edirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/./redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/a/../redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/%2E/redirect?q=https%3A%2F%2Fexample.org%2F",
+            "https://youtube.com/a/%2e%2E/redirect?q=https%3A%2F%2Fexample.org%2F"
         )
     }
 

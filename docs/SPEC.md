@@ -319,7 +319,28 @@ install apps, confirmation of an update) are not ours and are not drawn.
 
 - Launcher icon, and its static "Settings" shortcut.
 - `ACTION_VIEW` links on youtube.com, www.youtube.com, m.youtube.com and
-  youtu.be, in http or https, always loaded over https.
+  youtu.be, in http or https, always loaded over https. YouTube's `/redirect`
+  page is not taken: it leads to other sites.
+
+### Pages shown in Vesprel
+
+A page loaded in the view, or asked for in a new window, stays in Vesprel only
+when its whole host name is one of these, over http or https, with no user name
+and the usual port (D020):
+
+- youtube.com, www.youtube.com, m.youtube.com and youtu.be;
+- accounts.youtube.com and consent.youtube.com;
+- myaccount.google.com and gds.google.com;
+- `accounts.` and `consent.` followed by google.com or one of Google's country
+  domains (the list of https://www.google.com/supported_domains, copied in the
+  code);
+- the same domains, bare or with `www.`, and ipv4.google.com and
+  ipv6.google.com, for the paths under `/accounts/` and `/sorry/` only.
+
+Every other http or https page opens in the phone's browser, and the page in
+Vesprel stays as it was. YouTube's `/redirect` page is skipped: the browser gets
+the address of its `q` parameter. Frames and resources inside a page are not
+concerned. Other schemes never leave Vesprel.
 
 ### Network
 
