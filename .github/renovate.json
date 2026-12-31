@@ -7,6 +7,8 @@
     "schedule:weekly"
   ],
   "labels": ["type:chore"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "packageRules": [
     {
       "description": "One PR for build tools and actions, minor and patch only",
@@ -26,6 +28,18 @@
       "matchUpdateTypes": ["minor", "major"],
       "groupName": "kotlin",
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "GeckoView carries the browser's security fixes: proposed at once, in its own PR (D024)",
+      "matchPackageNames": ["org.mozilla.geckoview:**"],
+      "groupName": "geckoview",
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Adoptium gives no release date: waiting for an age would hold the JDK back for ever (D024)",
+      "matchDatasources": ["java-version"],
+      "minimumReleaseAge": null
     }
   ]
 }
