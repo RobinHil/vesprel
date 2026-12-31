@@ -2,10 +2,62 @@ package io.github.robinhil.vesprel
 
 import android.content.Context
 import android.view.View
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URI
 
 class TestApp : VesprelApp() {
     override val engine = FakeEngine()
     override val releases = FakeFeed()
+    override val apks = FakeApks()
+}
+
+/** A download as a test tells it: nothing ends until the test says so. */
+class FakeApks : ApkStore {
+    var clears = 0
+        private set
+
+    /** The releases asked to be downloaded, in order. */
+    val fetched = mutableListOf<Release>()
+
+    private var pending: ((File?) -> Unit)? = null
+
+    override fun clear() {
+        clears++
+    }
+
+    override fun fetch(release: Release, answer: (File?) -> Unit) {
+        fetched += release
+        pending = answer
+    }
+
+    fun end(apk: File?) = checkNotNull(pending)(apk)
+}
+
+/** An answer of a server, made up: no request leaves the machine. */
+class FakeConnection(
+    private val status: Int,
+    private val body: String = "",
+    private val failure: IOException? = null
+) : HttpURLConnection(URI("https://example.org").toURL()) {
+    var disconnected = false
+        private set
+
+    override fun getResponseCode() = status
+
+    override fun getInputStream(): InputStream =
+        failure?.let { throw it } ?: ByteArrayInputStream(body.toByteArray())
+
+    override fun connect() = Unit
+
+    override fun disconnect() {
+        disconnected = true
+    }
+
+    override fun usingProxy() = false
 }
 
 /** GitHub as a test tells it: nothing is answered until the test does. */

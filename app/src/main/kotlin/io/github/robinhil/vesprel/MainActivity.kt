@@ -15,7 +15,7 @@ class MainActivity : Activity() {
     /** Registered only while there is a previous page: without it, Android leaves the app. */
     private val previousPage = OnBackInvokedCallback { app.engine.goBack() }
 
-    private val updateObserver: (Release?) -> Unit = ::showUpdate
+    private val updateObserver: (UpdateState) -> Unit = ::showUpdate
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +32,7 @@ class MainActivity : Activity() {
 
         findViewById<View>(R.id.message).fitBetweenBars()
         findViewById<View>(R.id.retry).setOnClickListener { app.blocker.retry() }
+        findViewById<View>(R.id.update_button).setOnClickListener { app.updater.download() }
         app.blocker.observe(::show)
         app.engine.observeCanGoBack(::takeBackGesture)
         app.updater.observe(updateObserver)
@@ -74,12 +75,20 @@ class MainActivity : Activity() {
     }
 
     /** The strip above the page, shown only when there is a newer release. */
-    private fun showUpdate(release: Release?) {
-        findViewById<View>(R.id.update).showIf(release != null)
-        if (release != null) {
-            findViewById<TextView>(R.id.update_version).text =
-                getString(R.string.update_version, release.version)
-        }
+    private fun showUpdate(state: UpdateState) {
+        findViewById<View>(R.id.update).showIf(state != UpdateState.None)
+        val release = (state as? UpdateState.Available)?.release
+        val version = findViewById<TextView>(R.id.update_version)
+        version.showIf(release != null)
+        findViewById<View>(R.id.update_button).showIf(release != null)
+        if (release != null) version.text = getString(R.string.update_version, release.version)
+        findViewById<TextView>(R.id.update_title).setText(
+            when (state) {
+                UpdateState.None, is UpdateState.Available -> R.string.update_available
+                UpdateState.Downloading, is UpdateState.Installing -> R.string.update_downloading
+                UpdateState.Failed -> R.string.update_failed
+            }
+        )
     }
 
     private fun setMessage(title: Int, text: Int) {

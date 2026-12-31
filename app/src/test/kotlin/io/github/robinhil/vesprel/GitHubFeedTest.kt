@@ -1,11 +1,8 @@
 package io.github.robinhil.vesprel
 
 import android.os.Looper
-import java.io.ByteArrayInputStream
 import java.io.IOException
-import java.io.InputStream
 import java.net.HttpURLConnection
-import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -70,27 +67,5 @@ class GitHubFeedTest {
             shadowOf(Looper.getMainLooper()).idle()
         }
         return answers.single()
-    }
-
-    private class FakeConnection(
-        private val status: Int,
-        private val body: String = "",
-        private val failure: IOException? = null
-    ) : HttpURLConnection(URI("https://example.org").toURL()) {
-        var disconnected = false
-            private set
-
-        override fun getResponseCode() = status
-
-        override fun getInputStream(): InputStream =
-            failure?.let { throw it } ?: ByteArrayInputStream(body.toByteArray())
-
-        override fun connect() = Unit
-
-        override fun disconnect() {
-            disconnected = true
-        }
-
-        override fun usingProxy() = false
     }
 }

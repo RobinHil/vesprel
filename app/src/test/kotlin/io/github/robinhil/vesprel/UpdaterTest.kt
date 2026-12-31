@@ -1,5 +1,6 @@
 package io.github.robinhil.vesprel
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -70,27 +71,89 @@ class UpdaterTest {
     @Test
     fun `the observer is told when the check answers`() {
         val feed = FakeFeed()
-        val told = mutableListOf<String?>()
-        val updater = Updater(feed, "1.3.0")
+        val told = mutableListOf<UpdateState>()
+        val updater = Updater(feed, "1.3.0", FakeApks())
 
-        updater.observe { told += it?.version }
+        updater.observe { told += it }
         feed.answer(releaseJson("v1.4.0"))
 
-        assertEquals(listOf(null, "1.4.0"), told)
+        assertEquals(listOf(UpdateState.None, UpdateState.Available(release())), told)
         assertEquals(1, feed.requests)
     }
 
     @Test
     fun `an observer that left is told nothing`() {
         val feed = FakeFeed()
-        val told = mutableListOf<Release?>()
-        val updater = Updater(feed, "1.3.0")
+        val told = mutableListOf<UpdateState>()
+        val updater = Updater(feed, "1.3.0", FakeApks())
 
-        val observer: (Release?) -> Unit = { told += it }
+        val observer: (UpdateState) -> Unit = { told += it }
         updater.observe(observer)
         updater.stopObserving(observer)
         feed.answer(releaseJson("v1.4.0"))
 
-        assertEquals(listOf<Release?>(null), told)
+        assertEquals(listOf<UpdateState>(UpdateState.None), told)
     }
+
+    @Test
+    fun `a launch deletes what an earlier one left`() {
+        val apks = FakeApks()
+
+        Updater(FakeFeed(), "1.3.0", apks)
+
+        assertEquals(1, apks.clears)
+    }
+
+    @Test
+    fun `the available release is downloaded once, then ready to be installed`() {
+        val apks = FakeApks()
+        val (updater, told) = updaterWithRelease(apks)
+
+        updater.download()
+        updater.download()
+        apks.end(File("vesprel.apk"))
+        updater.download()
+
+        assertEquals(listOf(release()), apks.fetched)
+        assertEquals(
+            listOf(
+                UpdateState.Available(release()),
+                UpdateState.Downloading,
+                UpdateState.Installing(release(), File("vesprel.apk"))
+            ),
+            told
+        )
+    }
+
+    @Test
+    fun `a download that gives no file is a failed update`() {
+        val apks = FakeApks()
+        val (updater, told) = updaterWithRelease(apks)
+
+        updater.download()
+        apks.end(null)
+
+        assertEquals(UpdateState.Failed, told.last())
+    }
+
+    @Test
+    fun `without a newer release nothing is downloaded`() {
+        val apks = FakeApks()
+        val updater = Updater(FakeFeed(), "1.3.0", apks)
+
+        updater.download()
+
+        assertEquals(emptyList<Release>(), apks.fetched)
+    }
+
+    private fun updaterWithRelease(apks: FakeApks): Pair<Updater, List<UpdateState>> {
+        val feed = FakeFeed()
+        val updater = Updater(feed, "1.3.0", apks)
+        feed.answer(releaseJson("v1.4.0"))
+        val told = mutableListOf<UpdateState>()
+        updater.observe { told += it }
+        return updater to told
+    }
+
+    private fun release() = checkNotNull(newerRelease(releaseJson("v1.4.0"), "1.3.0"))
 }
