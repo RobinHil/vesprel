@@ -50,11 +50,11 @@ class GeckoEngine(context: Context) : Engine {
     }
 
     override fun observeCanGoBack(observer: (Boolean) -> Unit) {
-        navigation.observer = observer
+        navigation.canGoBack.observe(observer)
     }
 
-    override fun stopObservingCanGoBack() {
-        navigation.observer = null
+    override fun stopObservingCanGoBack(observer: (Boolean) -> Unit) {
+        navigation.canGoBack.stopObserving(observer)
     }
 
     override fun goBack() {
@@ -166,16 +166,10 @@ private class Prompts(private val accept: (id: String) -> Boolean) : PromptDeleg
  * previous page: the engine does not tell it again to an activity that comes later.
  */
 private class Navigation : NavigationDelegate {
-    private var canGoBack = false
-    var observer: ((Boolean) -> Unit)? = null
-        set(value) {
-            field = value
-            value?.invoke(canGoBack)
-        }
+    val canGoBack = Observed(false)
 
     override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
-        this.canGoBack = canGoBack
-        observer?.invoke(canGoBack)
+        this.canGoBack.value = canGoBack
     }
 
     override fun onLoadRequest(

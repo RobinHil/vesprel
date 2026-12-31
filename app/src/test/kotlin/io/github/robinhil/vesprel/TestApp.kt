@@ -114,8 +114,10 @@ class FakeEngine : Engine {
     var backs = 0
         private set
 
-    private var canGoBack = false
-    private var backObserver: ((Boolean) -> Unit)? = null
+    private val canGoBack = Observed(false)
+
+    /** Who asked to be told of [canGoBack] and has not left. */
+    val backObservers = mutableSetOf<(Boolean) -> Unit>()
 
     /** The package addresses asked to be installed, in order. */
     val installations = mutableListOf<String>()
@@ -150,12 +152,13 @@ class FakeEngine : Engine {
     }
 
     override fun observeCanGoBack(observer: (Boolean) -> Unit) {
-        backObserver = observer
-        observer(canGoBack)
+        backObservers += observer
+        canGoBack.observe(observer)
     }
 
-    override fun stopObservingCanGoBack() {
-        backObserver = null
+    override fun stopObservingCanGoBack(observer: (Boolean) -> Unit) {
+        backObservers -= observer
+        canGoBack.stopObserving(observer)
     }
 
     override fun goBack() {
@@ -195,8 +198,7 @@ class FakeEngine : Engine {
 
     /** A page was opened or left, as the engine tells it. */
     fun tellCanGoBack(value: Boolean) {
-        canGoBack = value
-        backObserver?.invoke(value)
+        canGoBack.value = value
     }
 
     /** Answers the oldest pending search, as the engine does some time after it was asked. */

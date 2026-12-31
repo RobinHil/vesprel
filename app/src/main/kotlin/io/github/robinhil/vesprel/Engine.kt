@@ -28,7 +28,8 @@ interface Engine {
      */
     fun observeCanGoBack(observer: (Boolean) -> Unit)
 
-    fun stopObservingCanGoBack()
+    /** Does nothing when another observer took the place of [observer]. */
+    fun stopObservingCanGoBack(observer: (Boolean) -> Unit)
 
     /** Goes to the previous page. */
     fun goBack()

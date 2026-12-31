@@ -15,6 +15,9 @@ class MainActivity : Activity() {
     /** Registered only while there is a previous page: without it, Android leaves the app. */
     private val previousPage = OnBackInvokedCallback { app.engine.goBack() }
 
+    // Kept: each one leaves in onDestroy, unless the next activity has already taken its place.
+    private val blockerObserver: (Blocker.State) -> Unit = ::show
+    private val backObserver: (Boolean) -> Unit = ::takeBackGesture
     private val updateObserver: (UpdateState) -> Unit = ::showUpdate
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,15 +36,15 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.message).fitBetweenBars()
         findViewById<View>(R.id.retry).setOnClickListener { app.blocker.retry() }
         findViewById<View>(R.id.update_button).setOnClickListener { app.updater.download() }
-        app.blocker.observe(::show)
-        app.engine.observeCanGoBack(::takeBackGesture)
+        app.blocker.observe(blockerObserver)
+        app.engine.observeCanGoBack(backObserver)
         app.updater.observe(updateObserver)
     }
 
     override fun onDestroy() {
-        app.blocker.stopObserving()
+        app.blocker.stopObserving(blockerObserver)
+        app.engine.stopObservingCanGoBack(backObserver)
         app.updater.stopObserving(updateObserver)
-        app.engine.stopObservingCanGoBack()
         app.engine.releaseView(pageView)
         super.onDestroy()
     }

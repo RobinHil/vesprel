@@ -26,43 +26,30 @@ sealed interface UpdateState {
  * A check that fails is the same as no update.
  */
 class Updater(feed: ReleaseFeed, installed: String, private val apks: ApkStore) {
-    private var observer: ((UpdateState) -> Unit)? = null
-    private var state: UpdateState = UpdateState.None
-        set(value) {
-            field = value
-            observer?.invoke(value)
-        }
+    private val state = Observed<UpdateState>(UpdateState.None)
 
     init {
         apks.clear()
         feed.latest { body ->
             val release = body?.let { newerRelease(it, installed) }
-            if (release != null) state = UpdateState.Available(release)
+            if (release != null) state.value = UpdateState.Available(release)
         }
     }
 
     /** Downloads and checks the available release. Does nothing when none is waiting. */
     fun download() {
-        val release = (state as? UpdateState.Available)?.release ?: return
-        state = UpdateState.Downloading
+        val release = (state.value as? UpdateState.Available)?.release ?: return
+        state.value = UpdateState.Downloading
         apks.fetch(release) { apk ->
-            state = apk?.let { UpdateState.Installing(release, it) } ?: UpdateState.Failed
+            state.value = apk?.let { UpdateState.Installing(release, it) } ?: UpdateState.Failed
         }
     }
 
     /** Tells [observer] where the update stands at once, then at each change. */
-    fun observe(observer: (UpdateState) -> Unit) {
-        this.observer = observer
-        observer(state)
-    }
+    fun observe(observer: (UpdateState) -> Unit) = state.observe(observer)
 
-    /**
-     * Only the current observer can leave: Android may create the next activity, which observes,
-     * before it destroys the previous one.
-     */
-    fun stopObserving(observer: (UpdateState) -> Unit) {
-        if (this.observer == observer) this.observer = null
-    }
+    /** Does nothing when another observer took the place of [observer]. */
+    fun stopObserving(observer: (UpdateState) -> Unit) = state.stopObserving(observer)
 }
 
 /**
