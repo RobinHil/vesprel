@@ -20,7 +20,7 @@ private const val TAG = "Vesprel"
 class GeckoEngine(context: Context) : Engine {
     private val runtime = GeckoRuntime.create(context.applicationContext)
     private val session = GeckoSession()
-    private val navigation = Navigation()
+    private val navigation = Navigation(context.applicationContext::openInBrowser)
 
     init {
         session.navigationDelegate = navigation
@@ -168,20 +168,31 @@ private class Prompts(private val accept: (id: String) -> Boolean) : PromptDeleg
 }
 
 /**
- * There is a single view: a link that asks for a new window opens in it. Keeps whether there is a
- * previous page: the engine does not tell it again to an activity that comes later.
+ * There is a single view: a link that asks for a new window opens in it. A page of another site
+ * goes to [openInBrowser] instead (D020); what a page loads inside itself is left to the engine.
+ * Keeps whether there is a previous page: the engine does not tell it again to an activity that
+ * comes later.
  */
-internal class Navigation : NavigationDelegate {
+internal class Navigation(private val openInBrowser: (String) -> Unit) : NavigationDelegate {
     val canGoBack = Observed(false)
 
     override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
         this.canGoBack.value = canGoBack
     }
 
+    /** Asked for each page the view is about to load, server redirects included. */
     override fun onLoadRequest(
         session: GeckoSession,
         request: NavigationDelegate.LoadRequest
     ): GeckoResult<AllowOrDeny>? {
+        val external = browserAddress(request.uri)
+        if (external != null) {
+            // Refusing a server redirect alone leaves its answer on screen, "Moved Temporarily":
+            // stopping the load keeps the previous page.
+            if (request.isRedirect) session.stop()
+            openInBrowser(external)
+            return GeckoResult.deny()
+        }
         if (request.target != NavigationDelegate.TARGET_WINDOW_NEW) return null
         // The page chose the address: loadUri would load it as typed by the user.
         session.load(GeckoSession.Loader().uri(request.uri).referrer(session))
