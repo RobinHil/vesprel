@@ -7,6 +7,8 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.UnknownHostException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -29,6 +31,19 @@ class GitHubFeedTest {
     }
 
     @Test
+    fun `the caller does not wait for GitHub`() {
+        val returned = CountDownLatch(1)
+        var returnedFirst = false
+
+        ask(afterCall = returned::countDown) {
+            returnedFirst = returned.await(5, TimeUnit.SECONDS)
+            FakeConnection(200, "{}")
+        }
+
+        assertTrue(returnedFirst)
+    }
+
+    @Test
     fun `an error status answers nothing`() {
         // No release yet, limit reached, server failure.
         listOf(404, 403, 429, 500).forEach { status ->
@@ -43,10 +58,11 @@ class GitHubFeedTest {
     }
 
     /** Asks and waits for the answer, which comes from another thread to the main one. */
-    private fun ask(connect: () -> HttpURLConnection): String? {
+    private fun ask(afterCall: () -> Unit = {}, connect: () -> HttpURLConnection): String? {
         val answers = mutableListOf<String?>()
 
         GitHubFeed(connect).latest { answers += it }
+        afterCall()
 
         val deadline = System.nanoTime() + 5_000_000_000
         while (answers.isEmpty() && System.nanoTime() < deadline) {

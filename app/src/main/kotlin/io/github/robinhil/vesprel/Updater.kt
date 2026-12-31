@@ -35,8 +35,8 @@ class Updater(feed: ReleaseFeed, installed: String) {
 
 /**
  * The release that GitHub describes in [body], or null when it cannot be read, is not newer than
- * [installed], or lacks its APK or SHA-256 file. The tag and file names are those the release
- * workflow publishes.
+ * [installed], or lacks its APK or SHA-256 file. The tag and file names are those a release is
+ * published with.
  */
 fun newerRelease(body: String, installed: String): Release? = try {
     val release = JSONObject(body)
