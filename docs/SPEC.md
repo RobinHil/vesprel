@@ -47,7 +47,9 @@ Goals:
 ### Out of scope for v1
 
 - Playback in the background or with the screen off (v2).
+- A small floating player (v2).
 - Downloads (v3).
+- Casting to a TV (later).
 - Any background work, including background update checks.
 - Silent installation of updates.
 - Reusing the sign-in of the browser or of the YouTube app: Android isolates
@@ -430,6 +432,10 @@ None for v1.
 - The GeckoView session stays active during playback, with the screen off.
 - Added upkeep, to accept knowingly: that extension depends on YouTube's
   behavior and can break when it changes. The rest uses stable APIs.
+- Last step, once background playback works: a small floating player, as in the
+  YouTube app. Swiping down on the video shrinks it, and the user browses
+  YouTube while it plays. Another gesture or a button is fine if the swipe is
+  not possible. The approach is undefined.
 
 ### v3: downloads
 
@@ -440,3 +446,9 @@ None for v1.
 - To review before starting: the public exposure of the repository, and Jetpack
   Compose for the list (D002). Downloading without YouTube Premium breaks
   YouTube's terms of service.
+
+### Later: cast to a TV
+
+- Play a video on a TV, and build a queue of videos to watch there.
+- The approach, its upkeep and its place among the versions are undefined. To
+  check first: what GeckoView and m.youtube.com offer for casting.
