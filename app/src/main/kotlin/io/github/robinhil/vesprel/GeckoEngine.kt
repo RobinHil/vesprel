@@ -22,8 +22,15 @@ class GeckoEngine(context: Context) : Engine {
         session.loadUri(HOME)
     }
 
-    override fun createView(context: Context): View =
-        GeckoView(context).also { it.setSession(session) }
+    override fun createView(context: Context): View {
+        // Only an attached view reports a change of theme, not the one of a recreated activity.
+        runtime.configurationChanged(context.resources.configuration)
+        return GeckoView(context).also {
+            // White by default until the first paint.
+            it.coverUntilFirstPaint(context.getColor(R.color.background))
+            it.setSession(session)
+        }
+    }
 
     override fun releaseView(view: View) {
         (view as GeckoView).releaseSession()
