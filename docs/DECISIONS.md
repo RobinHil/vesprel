@@ -289,3 +289,16 @@ An extra tap is fine if it makes things more solid.
   browser can, each use still confirmed on the phone. Trust is tied to the
   application ID and the signing key, so the released app and the debug build
   are trusted separately. No code to maintain.
+
+## D023: Native libraries compressed in the APK
+
+- Date: 2026-12-31, status: accepted
+- Context: every update downloads the whole APK, and most of it is GeckoView's
+  native libraries. Stored uncompressed, the Android default, they make a
+  release APK of 212 MB, about twice the size expected.
+- Decision: compress them (`packaging.jniLibs.useLegacyPackaging = true`). The
+  release APK measures 107 MB with GeckoView 162.0.20261218144139.
+- Alternatives: uncompressed libraries (a smaller installation, a download
+  twice as big at each update).
+- Consequences: Android extracts the libraries at installation, so the app
+  takes about 290 MB on the phone instead of 212 MB. Nothing to maintain.
