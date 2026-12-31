@@ -26,15 +26,15 @@ versions are in `gradle/libs.versions.toml`.
 ## Map
 
 - `app/src/main/kotlin/io/github/robinhil/vesprel/`: the code.
-  `MainActivity` shows the page between the system bars, or a message screen
-  over it, and the update strip above it. `SettingsActivity` is opened by the
-  shortcut of the icon. Both reach the engine through `Engine`: `GeckoEngine`
-  holds the one runtime and session of the process, which `VesprelApp` creates
-  on first use. `Blocker` installs uBlock Origin and only then opens YouTube,
-  updates it, and turns it on or off. `Links` picks which addresses sent by
-  other apps are loaded. `Updater` looks once per launch for a newer release,
-  which `ReleaseFeed` reads from GitHub, downloads it through `ApkStore` and
-  installs it through `Installer`.
+  `MainActivity` shows the page between the system bars (on the whole screen
+  when the page asks), or a message screen over it, and the update strip above
+  it. `SettingsActivity` is opened by the shortcut of the icon. Both reach the
+  engine through `Engine`: `GeckoEngine` holds the one runtime and session of
+  the process, which `VesprelApp` creates on first use. `Blocker` installs
+  uBlock Origin and only then opens YouTube, updates it, and turns it on or
+  off. `Links` picks which addresses sent by other apps are loaded. `Updater`
+  looks once per launch for a newer release, which `ReleaseFeed` reads from
+  GitHub, downloads it through `ApkStore` and installs it through `Installer`.
 - `app/src/debug/`: what only the debug build has, with a stub in
   `app/src/release/` where `main` calls it. `res/xml/shortcuts.xml` there is a
   copy of the one in `main` with the debug package: change both.

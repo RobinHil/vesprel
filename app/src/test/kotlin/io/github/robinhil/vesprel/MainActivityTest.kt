@@ -14,6 +14,7 @@ import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.ScrollView
 import android.widget.TextView
@@ -36,6 +37,7 @@ import org.xmlpull.v1.XmlPullParser
 
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
 private const val VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+private val FULL_SCREEN = ScreenRequest(fullScreen = true)
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -200,6 +202,7 @@ class MainActivityTest {
 
             assertFalse(activity.shows(R.id.message))
             assertTrue(engine.backObservers.isEmpty())
+            assertTrue(engine.screenObservers.isEmpty())
         }
     }
 
@@ -786,6 +789,204 @@ class MainActivityTest {
         }
     }
 
+    @Test
+    fun `full screen hides the system bars, and leaving it brings them back`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+            assertFalse(activity.showsSystemBars())
+
+            engine.tellScreen(ScreenRequest())
+            assertTrue(activity.showsSystemBars())
+        }
+    }
+
+    @Test
+    fun `bars swiped back over a full screen video leave at the next touch`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+            activity.window.insetsController!!.show(WindowInsets.Type.systemBars())
+
+            activity.onUserInteraction()
+
+            assertFalse(activity.showsSystemBars())
+        }
+    }
+
+    @Test
+    fun `over a full screen video the bar icons are light, in the light theme too`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+            assertFalse(activity.hasDarkBarIcons())
+
+            engine.tellScreen(ScreenRequest())
+            assertTrue(activity.hasDarkBarIcons())
+        }
+        RuntimeEnvironment.setQualifiers("+night")
+        withActivity { activity -> assertFalse(activity.hasDarkBarIcons()) }
+    }
+
+    @Test
+    fun `a full screen video sits on black, in the light theme too`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+            assertEquals(Color.BLACK, activity.barsColor())
+
+            engine.tellScreen(ScreenRequest())
+            assertEquals(Color.WHITE, activity.barsColor())
+        }
+    }
+
+    @Test
+    fun `a full screen video stays centered, clear of the camera hole`() {
+        withActivity { activity ->
+            val browser = activity.findViewById<View>(R.id.browser)
+            val landscape = WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.displayCutout(), Insets.of(130, 0, 0, 0))
+                .build()
+
+            engine.tellScreen(FULL_SCREEN)
+            browser.dispatchApplyWindowInsets(landscape)
+            assertEquals(listOf(130, 0, 130, 0), browser.padding())
+
+            engine.tellScreen(ScreenRequest())
+            browser.dispatchApplyWindowInsets(insets(keyboard = 0))
+            assertEquals(listOf(0, 100, 0, 50), browser.padding())
+        }
+    }
+
+    @Test
+    fun `full screen hides the strip, and it comes back with the page`() {
+        withActivity { activity ->
+            releases.answer(releaseJson("v999.0.0"))
+
+            engine.tellScreen(FULL_SCREEN)
+            assertFalse(activity.shows(R.id.update))
+
+            engine.tellScreen(ScreenRequest())
+            assertTrue(activity.shows(R.id.update))
+        }
+    }
+
+    @Test
+    fun `an update found during full screen is told once it ends`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+
+            releases.answer(releaseJson("v999.0.0"))
+            assertFalse(activity.shows(R.id.update))
+
+            engine.tellScreen(ScreenRequest())
+            assertTrue(activity.shows(R.id.update))
+        }
+    }
+
+    @Test
+    fun `the screen turns as the player asks, and back when full screen ends`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
+
+            engine.tellScreen(
+                ScreenRequest(true, ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
+            )
+            assertEquals(
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+                activity.requestedOrientation
+            )
+
+            engine.tellScreen(ScreenRequest())
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
+        }
+    }
+
+    @Test
+    fun `the screen does not turn outside full screen`() {
+        withActivity { activity ->
+            engine.tellScreen(
+                ScreenRequest(false, ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
+            )
+
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
+        }
+    }
+
+    @Test
+    fun `the back gesture leaves full screen without changing page, then works as before`() {
+        withActivity { activity ->
+            engine.tellCanGoBack(true)
+            engine.tellScreen(FULL_SCREEN)
+
+            activity.makeBackGesture()
+            assertEquals(1, engine.fullScreenExits)
+            assertEquals(0, engine.backs)
+
+            engine.tellScreen(ScreenRequest())
+            activity.makeBackGesture()
+            assertEquals(1, engine.fullScreenExits)
+            assertEquals(1, engine.backs)
+        }
+    }
+
+    @Test
+    fun `a page opened during full screen does not take the back gesture from it`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+            engine.tellCanGoBack(true)
+
+            activity.makeBackGesture()
+
+            assertEquals(1, engine.fullScreenExits)
+            assertEquals(0, engine.backs)
+        }
+    }
+
+    @Test
+    fun `on the first page the back gesture still leaves full screen`() {
+        withActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+
+            activity.makeBackGesture()
+
+            assertEquals(1, engine.fullScreenExits)
+            assertFalse(activity.isFinishing)
+        }
+    }
+
+    @Test
+    fun `a new activity is full screen like the one it replaces`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            engine.tellScreen(FULL_SCREEN)
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertFalse(controller.get().showsSystemBars())
+            assertEquals(Color.BLACK, controller.get().barsColor())
+        }
+    }
+
+    @Test
+    fun `an activity that replaced another one is still told of full screen`() {
+        withReplacingActivity { activity ->
+            engine.tellScreen(FULL_SCREEN)
+
+            assertFalse(activity.showsSystemBars())
+        }
+    }
+
+    /** GeckoView takes this permission to keep the screen on while a video plays. */
+    @Test
+    fun `the screen may stay on while a video plays`() {
+        val app = RuntimeEnvironment.getApplication()
+        val asked = app.packageManager
+            .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions
+            .orEmpty()
+
+        assertTrue("android.permission.WAKE_LOCK" in asked)
+    }
+
     /** The activities Android would offer for a link tapped in another app. */
     private fun handlers(address: String): List<String> {
         val app = RuntimeEnvironment.getApplication()
@@ -834,6 +1035,22 @@ class MainActivityTest {
     private fun Activity.shows(id: Int): Boolean {
         val view = findViewById<View>(id)
         return generateSequence(view) { it.parent as? View }.all { it.visibility == View.VISIBLE }
+    }
+
+    /** What the activity asks of the system: Robolectric draws no bar to look at. */
+    private fun Activity.showsSystemBars(): Boolean {
+        shadowOf(Looper.getMainLooper()).idle()
+        val visible = ReflectionHelpers.callInstanceMethod<Int>(
+            checkNotNull(window.insetsController),
+            "getRequestedVisibleTypes"
+        )
+        val bars = WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
+        return visible and bars == bars
+    }
+
+    private fun Activity.hasDarkBarIcons(): Boolean {
+        val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+        return checkNotNull(window.insetsController).systemBarsAppearance and dark != 0
     }
 
     private fun Activity.text(id: Int) = findViewById<TextView>(id).text.toString()

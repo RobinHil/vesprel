@@ -1,14 +1,17 @@
 package io.github.robinhil.vesprel
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.util.Log
 import android.view.View
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.ContentDelegate
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.OrientationController.OrientationDelegate
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController.EnableSource
 import org.mozilla.geckoview.WebExtensionController.PromptDelegate
@@ -21,9 +24,12 @@ class GeckoEngine(context: Context) : Engine {
     private val runtime = GeckoRuntime.create(context.applicationContext)
     private val session = GeckoSession()
     private val navigation = Navigation(context.applicationContext::openInBrowser)
+    private val screen = PageScreen()
 
     init {
         session.navigationDelegate = navigation
+        session.contentDelegate = screen
+        runtime.orientationController.delegate = screen
         session.open(runtime)
     }
 
@@ -65,6 +71,18 @@ class GeckoEngine(context: Context) : Engine {
 
     override fun goBack() {
         session.goBack()
+    }
+
+    override fun observeScreen(observer: (ScreenRequest) -> Unit) {
+        screen.request.observe(observer)
+    }
+
+    override fun stopObservingScreen(observer: (ScreenRequest) -> Unit) {
+        screen.request.stopObserving(observer)
+    }
+
+    override fun exitFullScreen() {
+        session.exitFullScreen()
     }
 
     override fun findExtension(id: String, answer: (Result<Extension?>) -> Unit) {
@@ -197,5 +215,31 @@ internal class Navigation(private val openInBrowser: (String) -> Unit) : Navigat
         // The page chose the address: loadUri would load it as typed by the user.
         session.load(GeckoSession.Loader().uri(request.uri).referrer(session))
         return GeckoResult.deny()
+    }
+}
+
+/**
+ * Keeps what the page asks of the screen, for the activity on it. Leaving full screen forgets the
+ * orientation, so that the next one does not inherit it.
+ */
+internal class PageScreen :
+    ContentDelegate,
+    OrientationDelegate {
+    val request = Observed(ScreenRequest())
+
+    override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+        request.value =
+            if (fullScreen) request.value.copy(fullScreen = true) else ScreenRequest()
+    }
+
+    /** Without an answer the engine refuses the lock. */
+    override fun onOrientationLock(orientation: Int): GeckoResult<AllowOrDeny> {
+        request.value = request.value.copy(orientation = orientation)
+        return GeckoResult.allow()
+    }
+
+    override fun onOrientationUnlock() {
+        request.value =
+            request.value.copy(orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
     }
 }
