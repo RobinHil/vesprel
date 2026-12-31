@@ -32,7 +32,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
+import org.xmlpull.v1.XmlPullParser
 
+private const val ANDROID = "http://schemas.android.com/apk/res/android"
 private const val VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 @RunWith(RobolectricTestRunner::class)
@@ -264,6 +266,8 @@ class MainActivityTest {
             activity.findViewById<Button>(R.id.message_button).performClick()
 
             assertEquals("Installing the ad blocker", activity.text(R.id.message_title))
+            assertTrue(activity.shows(R.id.spinner))
+            assertFalse(activity.shows(R.id.message_button))
             engine.answerSearch(null)
             assertEquals(2, engine.installations.size)
         }
@@ -337,6 +341,23 @@ class MainActivityTest {
             assertTrue(button.getLocalVisibleRect(shown))
             assertEquals(button.height, shown.height())
         }
+    }
+
+    /** The list Android's settings offer: LocaleConfig answers nothing under Robolectric. */
+    @Test
+    fun `Vesprel declares English and French as its languages`() {
+        val xml = RuntimeEnvironment.getApplication().resources
+            .getXml(R.xml._generated_res_locale_config)
+
+        val declared = buildList {
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType == XmlPullParser.START_TAG && xml.name == "locale") {
+                    add(xml.getAttributeValue(ANDROID, "name"))
+                }
+            }
+        }
+
+        assertEquals(listOf("en", "fr"), declared)
     }
 
     @Test
