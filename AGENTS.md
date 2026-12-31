@@ -14,9 +14,6 @@ whenever a change adds upkeep (dependency, custom script, workaround).
 - `docs/DECISIONS.md`: accepted choices. Never change one without Robin's
   agreement.
 
-Milestone 1 tests the risks R1 to R5 of `docs/SPEC.md` first. If Google sign-in
-or ad blocking fails, stop and tell Robin: no workaround.
-
 ## Stack
 
 Kotlin 2.4 on JDK 21, classic Android views (no Compose, no AndroidX UI
@@ -44,8 +41,7 @@ versions are in `gradle/libs.versions.toml`.
   `just brand` from `assets/brand/`: never edit it by hand.
 - `app/src/test/`: unit tests, run on the JVM, where GeckoView cannot load:
   `TestApp` gives every test a fake engine, release feed, APK store and
-  installer.
-  `app/src/testDebug/` tests the debug build only.
+  installer. `app/src/testDebug/` tests the debug build only.
 
 ## Commands
 
@@ -58,7 +54,7 @@ versions are in `gradle/libs.versions.toml`.
 
 - Warnings are errors, for Kotlin and for Android lint. Unused resources fail:
   add colors and strings with the code that uses them.
-- `versionCode` must grow with every release: see Releases.
+- `versionCode` must grow with every release: see below.
 - The application ID never changes (D017).
 - "Browser check" means a check on the phone: `just dev`, then
   `adb exec-out screencap -p`, in light and dark, English and French.
@@ -71,22 +67,13 @@ versions are in `gradle/libs.versions.toml`.
   `res/values-fr/strings.xml` with "tu". Lint fails on a missing, extra or
   unused string.
 
-## Branches
+## Branches and releases
 
 PRs target `dev`, the default branch, and are squashed. `main` only receives
-releases, fast-forwarded from `dev` by `/release`.
-
-## Releases
-
-Publishing takes one action, pushing a version tag, which `/release` does:
-
-```sh
-git tag -a v1.2.3 -m v1.2.3 main && git push origin v1.2.3
-```
-
+releases, fast-forwarded from `dev` by `/release`, which publishes by pushing a
+tag `vMAJOR.MINOR.PATCH`, each part from 0 to 999, on `main`.
 `.github/workflows/release.yml` then publishes the signed APK and its SHA-256,
-only if it carries the release certificate. The version is in no file, so there
-is none to bump: the tag `vMAJOR.MINOR.PATCH`, each part from 0 to 999, gives
-the version name `1.2.3` and the version code `1002003`
+only if it carries the release certificate. No file holds the version: tag
+`v1.2.3` gives the name `1.2.3` and the code `1002003`
 (`MAJOR * 1000000 + MINOR * 1000 + PATCH`). Other builds are `0.1.0`, code 1,
 and their release APK is unsigned.
