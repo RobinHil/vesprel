@@ -163,7 +163,7 @@ private class Prompts(private val accept: (id: String) -> Boolean) : PromptDeleg
 
 /**
  * There is a single view: a link that asks for a new window opens in it. Keeps whether there is a
- * previous page, which the engine only tells when it changes, for the activities to come.
+ * previous page: the engine does not tell it again to an activity that comes later.
  */
 private class Navigation : NavigationDelegate {
     private var canGoBack = false
