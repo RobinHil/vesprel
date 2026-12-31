@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="installing_title">Installation du bloqueur</string>
+    <string name="installing_text">Vesprel télécharge uBlock Origin, le bloqueur de pubs, auprès de Mozilla. Cela n\'arrive qu\'une fois.</string>
+    <string name="installing_spinner">Installation en cours</string>
+    <string name="install_failed_title">Le bloqueur n\'a pas pu être installé</string>
+    <string name="check_connection">Vérifie la connexion Internet, puis réessaie.</string>
+    <string name="try_again">Réessayer</string>
+</resources>

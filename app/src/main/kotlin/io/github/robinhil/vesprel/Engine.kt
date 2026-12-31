@@ -13,4 +13,16 @@ interface Engine {
 
     /** Detaches a view made by [createView], keeping the page. */
     fun releaseView(view: View)
+
+    /** Requests the YouTube home page. */
+    fun openHome()
+
+    /** Answers whether the extension [id] is installed, or null when the engine cannot tell. */
+    fun findExtension(id: String, answer: (Boolean?) -> Unit)
+
+    /**
+     * Installs the signed extension served at [url] and answers whether it succeeded. The
+     * engine asks [accept] before installing an extension, with its id.
+     */
+    fun installExtension(url: String, accept: (id: String) -> Boolean, done: (Boolean) -> Unit)
 }

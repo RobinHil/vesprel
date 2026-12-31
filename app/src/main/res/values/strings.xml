@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Vesprel</string>
+    <string name="installing_title">Installing the ad blocker</string>
+    <string name="installing_text">Vesprel is downloading uBlock Origin from Mozilla. This happens only once.</string>
+    <string name="installing_spinner">Installing</string>
+    <string name="install_failed_title">The ad blocker could not be installed</string>
+    <string name="check_connection">Check your Internet connection, then try again.</string>
+    <string name="try_again">Try again</string>
 </resources>
