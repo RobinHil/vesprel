@@ -1,0 +1,22 @@
+pre-commit:
+  parallel: true
+  commands:
+    ktlint:
+      glob: "*.{kt,kts}"
+      run: ./gradlew --quiet ktlintCheck
+    gitleaks:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks git --pre-commit --staged --redact --no-banner
+        else
+          echo "WARNING: gitleaks is not installed, secrets were not checked" >&2
+        fi
+
+commit-msg:
+  commands:
+    conventional:
+      run: |
+        if ! head -n 1 {1} | grep -qE '^((feat|fix|refactor|docs|chore|perf|test|build|ci|style|revert)(\([^)]+\))?!?: .+|Merge .+)$'; then
+          echo "The subject must follow Conventional Commits, for example: feat: add the settings screen" >&2
+          exit 1
+        fi

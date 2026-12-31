@@ -1,0 +1,26 @@
+# Gradle and Android
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editors and system
+.idea/
+*.iml
+.DS_Store
+
+# Local agent files
+.claude/worktrees/
+.claude/settings.local.json

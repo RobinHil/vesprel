@@ -1,0 +1,26 @@
+name: Feature slice
+description: One small change that can be delivered on its own
+labels: ["type:feat"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the user gets, with the sections of docs/SPEC.md it covers.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - Given
+          When
+          Then
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Checks on the phone
+      description: What cannot be tested in CI (ads, Google sign-in, Android installer).

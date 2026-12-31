@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#F8F9FF</color>
+    <!-- Same in both themes. -->
+    <color name="logo_ground">#28337A</color>
+</resources>
