@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -100,6 +101,23 @@ class MainActivityTest {
     }
 
     @Test
+    fun `in landscape the page leaves the camera hole and the side buttons clear`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val browser = controller.setup().get().findViewById<View>(R.id.browser)
+
+            browser.dispatchApplyWindowInsets(
+                WindowInsets.Builder()
+                    .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 100, 0, 0))
+                    .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 150, 0))
+                    .setInsets(WindowInsets.Type.displayCutout(), Insets.of(130, 0, 0, 0))
+                    .build()
+            )
+
+            assertEquals(listOf(130, 100, 150, 0), browser.padding())
+        }
+    }
+
+    @Test
     fun `a rotation keeps the activity and its page`() {
         Robolectric.buildActivity(MainActivity::class.java).use { controller ->
             val activity = controller.setup().get()
@@ -183,6 +201,22 @@ class MainActivityTest {
 
         RuntimeEnvironment.setQualifiers("+night")
         assertEquals(Color.rgb(15, 15, 15), barsColor())
+    }
+
+    @Test
+    fun `the bar icons are dark in the light theme and light in the dark one`() {
+        assertEquals(listOf(true, true), darkBarIcons())
+
+        RuntimeEnvironment.setQualifiers("+night")
+        assertEquals(listOf(false, false), darkBarIcons())
+    }
+
+    @Test
+    fun `the splash shows the logo on the background in both themes`() {
+        assertSplash()
+
+        RuntimeEnvironment.setQualifiers("+night")
+        assertSplash()
     }
 
     @Test
@@ -603,6 +637,32 @@ class MainActivityTest {
         Robolectric.buildActivity(MainActivity::class.java).use { controller ->
             controller.setup().get().barsColor()
         }
+
+    /** For the status bar, then the navigation bar. */
+    private fun darkBarIcons() = withThemeOfActivity { activity ->
+        listOf(android.R.attr.windowLightStatusBar, android.R.attr.windowLightNavigationBar)
+            .map { activity.themeValue(it).data != 0 }
+    }
+
+    private fun assertSplash() = withThemeOfActivity { activity ->
+        assertEquals(
+            activity.getColor(R.color.background),
+            activity.themeValue(android.R.attr.windowSplashScreenBackground).data
+        )
+        // Its own drawable: from the app icon, Android draws a bigger logo in the dark theme.
+        assertEquals(
+            R.drawable.splash_logo,
+            activity.themeValue(android.R.attr.windowSplashScreenAnimatedIcon).resourceId
+        )
+        // 1 is icon_preferred: a launch from another app shows the logo too.
+        assertEquals(1, activity.themeValue(android.R.attr.windowSplashScreenBehavior).data)
+    }
+
+    private fun <T> withThemeOfActivity(read: (Activity) -> T) =
+        Robolectric.buildActivity(MainActivity::class.java).use { read(it.setup().get()) }
+
+    private fun Activity.themeValue(attribute: Int) =
+        TypedValue().also { theme.resolveAttribute(attribute, it, true) }
 
     private fun insets(keyboard: Int) = WindowInsets.Builder()
         .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 100, 0, 50))

@@ -3,5 +3,7 @@
     <style name="Theme.Vesprel" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bars</item>
         <item name="android:windowSplashScreenBackground">@color/background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
     </style>
 </resources>
