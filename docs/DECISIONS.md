@@ -275,9 +275,11 @@ An extra tap is fine if it makes things more solid.
 ## D022: Passkeys go through the phone's password manager
 
 - Date: 2026-12-31, status: proposed
-- Context: Google Play services serves passkeys only to the browsers of its own
-  list. Android's Credential Manager lets an app ask for a passkey in the name
-  of a website, and leaves the password manager to accept that app or not.
+- Context: the Google Play services API for browsers serves only those of its
+  own list (https://wiki.mozilla.org/Security/Web_Authentication), and rejects
+  Vesprel on the phone. Android's Credential Manager lets an app ask for a
+  passkey in the name of a website, and leaves the password manager to accept
+  that app or not.
 - Decision: declare the two Credential Manager permissions that Firefox
   declares, so GeckoView uses Credential Manager. The user adds Vesprel to the
   trusted apps of the password manager, when it asks for it.
