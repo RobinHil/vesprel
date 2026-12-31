@@ -284,8 +284,8 @@ installed version when an installation fails.
 - The signing key lives in the secrets of the `release` environment of GitHub,
   which only `v*` tags reach, never in the repository.
 - Renovate opens the dependency update PRs, GeckoView included (about one per
-  month). It proposes a GeckoView version at once, and another dependency only
-  once its version is three days old.
+  month). It proposes a GeckoView version at once, and most others once they are
+  three days old (exceptions in D024).
 - Once a dependency PR is merged, a new release must need no other manual work
   from Robin than, at most, one deliberate action to publish.
 
