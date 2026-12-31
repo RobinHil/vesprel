@@ -27,7 +27,7 @@ class GeckoEngine(context: Context) : Engine {
         runtime.configurationChanged(context.resources.configuration)
         return GeckoView(context).also {
             // White by default until the first paint.
-            it.coverUntilFirstPaint(context.getColor(R.color.background))
+            it.coverUntilFirstPaint(context.getColor(R.color.bars))
             it.setSession(session)
         }
     }

@@ -35,7 +35,7 @@ Goals:
 
 ### In scope for v1
 
-- m.youtube.com full screen, with system bars painted in the app's colors.
+- m.youtube.com full screen, with system bars in the color of YouTube's page.
 - uBlock Origin installed at first launch, kept up to date, with an on/off
   switch.
 - Google sign-in, done once on the web page inside Vesprel.

@@ -35,6 +35,11 @@ screens, each as a PNG and as a standalone HTML file with exact values.
 | `13-settings` | Settings, blocker on, update available |
 | `14-settings-blocker-off` | Settings, blocker off, no update found |
 
+Where the mockups no longer apply (2026-12-31): the system bars around the
+page (`05`, `08` to `11`) are now `bars`, the color of YouTube's page, while
+the strip keeps the color drawn, now named `panel`; the V and the star sit
+lower in the logo (`01` to `04`, `06`, `12`), see `assets/brand/`.
+
 Not part of the design: gray blocks stand for the YouTube page, whose real
 content includes its own header; the clock, battery, camera hole and gesture
 handle belong to the phone; the home screen in `12` belongs to the launcher.
@@ -47,7 +52,8 @@ Define them once in `values/colors.xml` and `values-night/colors.xml`.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bars` | `#E3E7FA` | `#14182F` | System bars around the page, update strip, settings header |
+| `bars` | `#FFFFFF` | `#0F0F0F` | System bars around the page, and the page before its first paint |
+| `panel` | `#E3E7FA` | `#14182F` | Update strip, settings header and the system bars around the settings |
 | `background` | `#F8F9FF` | `#1C2140` | Splash, message screens, settings |
 | `text` | `#1B1F3B` | `#E8EAFB` | Titles, icons |
 | `text_secondary` | `#4C5272` | `#B9BEDC` | Descriptions, switch when off |
@@ -56,7 +62,11 @@ Define them once in `values/colors.xml` and `values-night/colors.xml`.
 | `track` | `#C5CCEF` | `#3A4170` | Unfilled part of progress indicators |
 
 The logo keeps its own colors in both themes: ground `#28337A`, V `#E4E8FF`,
-star `#FFC59E`. A full screen video sits on `#000000`.
+star `#FFC59E`. The smallest circle around the V and the star is centered on
+the ground. A full screen video sits on `#000000`.
+
+`bars` is the background of m.youtube.com in each theme, so that the page and
+the bars look like one surface. It does not follow the colors of the video.
 
 Do not reuse the gray values of the YouTube placeholder, or the home screen
 color of `12`.
@@ -86,17 +96,20 @@ System `sans-serif`, two weights: 400 and 500 (`sans-serif-medium`).
 - The app draws edge to edge: paint the color behind the system bars and use
   window insets for their size. Android ignores `setStatusBarColor` for this
   target. The 48 and 24 bars of the mockups are not constants.
-- System bars are `bars` around the page and the settings, and `background`
-  on the splash and message screens. Their icons are dark in the light theme
-  and light in the dark theme.
+- System bars are `bars` around the page, `panel` around the settings, and
+  `background` on the splash and message screens. Their icons are dark in the
+  light theme and light in the dark theme.
+- The window background is `bars`: it shows behind the bars, and Android takes
+  the color of the three-button navigation bar from it. A screen with another
+  color sets its own window background.
 
 ## Components and states
 
 ### Page
 
 Fills the space between the system bars. The page follows the phone's light or
-dark theme when YouTube allows it. Before the first paint, show `background`
-rather than a white flash.
+dark theme when YouTube allows it. Before the first paint, show `bars`, so
+that nothing flashes between the page and the system bars.
 
 In full screen, the system bars are hidden and nothing from the app is shown.
 
@@ -122,7 +135,7 @@ Behavior:
 
 ### Update strip
 
-One view above the page, in `bars`. It pushes the page down and never covers
+One view above the page, in `panel`. It pushes the page down and never covers
 it. It is 72 high, with 16 of padding at the start and 4 at the end: title and
 secondary line, optional filled button, then a 48 close button with a 24 icon.
 
@@ -143,7 +156,7 @@ position; the mockup is an approximation.
 ### Settings
 
 Opened by a long press on the app icon (static app shortcut). The header is 64
-high, in `bars`, with a 48 back button. Rows are at least 80 high with 24 of
+high, in `panel`, with a 48 back button. Rows are at least 80 high with 24 of
 side padding, 12 of vertical padding and 16 before the control on the right.
 
 1. Block ads: a switch. Changing it turns uBlock Origin on or off and reloads
