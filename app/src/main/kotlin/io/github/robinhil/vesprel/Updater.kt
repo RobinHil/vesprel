@@ -28,8 +28,12 @@ class Updater(feed: ReleaseFeed, installed: String) {
         observer(available)
     }
 
-    fun stopObserving() {
-        observer = null
+    /**
+     * Only the current observer can leave: Android may create the next activity, which observes,
+     * before it destroys the previous one.
+     */
+    fun stopObserving(observer: (Release?) -> Unit) {
+        if (this.observer == observer) this.observer = null
     }
 }
 

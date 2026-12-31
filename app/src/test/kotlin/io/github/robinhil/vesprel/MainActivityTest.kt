@@ -323,6 +323,20 @@ class MainActivityTest {
         }
     }
 
+    /** Android may create the next activity before it destroys the previous one. */
+    @Test
+    fun `an activity that replaced another one is still told of the update`() {
+        val previous = Robolectric.buildActivity(MainActivity::class.java).setup()
+        Robolectric.buildActivity(MainActivity::class.java).use { next ->
+            next.setup()
+            previous.pause().stop().destroy()
+
+            releases.answer(releaseJson("v999.0.0"))
+
+            assertTrue(next.get().shows(R.id.update))
+        }
+    }
+
     @Test
     @Config(qualifiers = "fr")
     fun `the strip is in French on a French phone`() {

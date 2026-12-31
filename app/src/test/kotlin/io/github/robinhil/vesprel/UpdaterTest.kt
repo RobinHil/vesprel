@@ -86,8 +86,9 @@ class UpdaterTest {
         val told = mutableListOf<Release?>()
         val updater = Updater(feed, "1.3.0")
 
-        updater.observe { told += it }
-        updater.stopObserving()
+        val observer: (Release?) -> Unit = { told += it }
+        updater.observe(observer)
+        updater.stopObserving(observer)
         feed.answer(releaseJson("v1.4.0"))
 
         assertEquals(listOf<Release?>(null), told)

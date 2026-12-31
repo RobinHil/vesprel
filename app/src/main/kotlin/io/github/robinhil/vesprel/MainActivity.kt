@@ -15,6 +15,8 @@ class MainActivity : Activity() {
     /** Registered only while there is a previous page: without it, Android leaves the app. */
     private val previousPage = OnBackInvokedCallback { app.engine.goBack() }
 
+    private val updateObserver: (Release?) -> Unit = ::showUpdate
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -32,12 +34,12 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.retry).setOnClickListener { app.blocker.retry() }
         app.blocker.observe(::show)
         app.engine.observeCanGoBack(::takeBackGesture)
-        app.updater.observe(::showUpdate)
+        app.updater.observe(updateObserver)
     }
 
     override fun onDestroy() {
         app.blocker.stopObserving()
-        app.updater.stopObserving()
+        app.updater.stopObserving(updateObserver)
         app.engine.stopObservingCanGoBack()
         app.engine.releaseView(pageView)
         super.onDestroy()
