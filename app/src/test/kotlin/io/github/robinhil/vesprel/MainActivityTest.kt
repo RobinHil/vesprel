@@ -12,6 +12,7 @@ import android.view.WindowInsets
 import android.widget.Button
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -30,6 +31,7 @@ import org.robolectric.util.ReflectionHelpers
 class MainActivityTest {
     private val engine get() = (RuntimeEnvironment.getApplication() as TestApp).engine
     private val releases get() = (RuntimeEnvironment.getApplication() as TestApp).releases
+    private val apks get() = (RuntimeEnvironment.getApplication() as TestApp).apks
 
     /** The phone enables the back callbacks for this target, Robolectric does not. */
     @Before
@@ -343,11 +345,67 @@ class MainActivityTest {
         withActivity { activity ->
             releases.answer(releaseJson("v999.0.0"))
 
-            val strip = activity.findViewById<ViewGroup>(R.id.update)
-            assertEquals(
-                "Mise à jour disponible",
-                (strip.getChildAt(0) as TextView).text.toString()
-            )
+            assertEquals("Mise à jour disponible", activity.text(R.id.update_title))
+            assertEquals("Mettre à jour", activity.text(R.id.update_button))
+
+            activity.findViewById<Button>(R.id.update_button).performClick()
+            assertEquals("Téléchargement", activity.text(R.id.update_title))
+
+            apks.end(null)
+            assertEquals("Mise à jour échouée", activity.text(R.id.update_title))
+        }
+    }
+
+    @Test
+    fun `Update downloads the release, and the strip says so until it is ready`() {
+        withActivity { activity ->
+            releases.answer(releaseJson("v999.0.0"))
+            assertEquals("Update available", activity.text(R.id.update_title))
+            assertTrue(activity.shows(R.id.update_button))
+
+            activity.findViewById<Button>(R.id.update_button).performClick()
+
+            assertEquals(listOf("999.0.0"), apks.fetched.map { it.version })
+            assertEquals("Downloading", activity.text(R.id.update_title))
+            assertFalse(activity.shows(R.id.update_button))
+            assertFalse(activity.shows(R.id.update_version))
+
+            apks.end(File("vesprel.apk"))
+
+            assertEquals("Downloading", activity.text(R.id.update_title))
+            assertFalse(activity.shows(R.id.update_button))
+        }
+    }
+
+    @Test
+    fun `a refused download says that the update failed, above the page`() {
+        withActivity { activity ->
+            releases.answer(releaseJson("v999.0.0"))
+            activity.findViewById<Button>(R.id.update_button).performClick()
+
+            apks.end(null)
+
+            assertTrue(activity.shows(R.id.update))
+            assertEquals("Update failed", activity.text(R.id.update_title))
+            assertFalse(activity.shows(R.id.update_button))
+            assertFalse(activity.shows(R.id.update_version))
+        }
+    }
+
+    @Test
+    fun `a download goes on when the theme changes`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
+            releases.answer(releaseJson("v999.0.0"))
+            controller.get().findViewById<Button>(R.id.update_button).performClick()
+
+            RuntimeEnvironment.setQualifiers("+night")
+            controller.configurationChange()
+
+            assertEquals("Downloading", controller.get().text(R.id.update_title))
+            apks.end(null)
+            assertEquals("Update failed", controller.get().text(R.id.update_title))
+            assertEquals(1, apks.fetched.size)
         }
     }
 

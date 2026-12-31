@@ -3,6 +3,8 @@ package io.github.robinhil.vesprel
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import kotlin.concurrent.thread
@@ -20,9 +22,7 @@ fun interface ReleaseFeed {
 
 /** GitHub's public API, asked without a token. */
 class GitHubFeed(
-    private val connect: () -> HttpURLConnection = {
-        URI(LATEST_RELEASE).toURL().openConnection() as HttpURLConnection
-    }
+    private val connect: () -> HttpURLConnection = { openConnection(LATEST_RELEASE) }
 ) : ReleaseFeed {
     override fun latest(answer: (String?) -> Unit) {
         val main = Handler(Looper.getMainLooper())
@@ -35,24 +35,25 @@ class GitHubFeed(
     // Anything thrown on this thread would take the app down: a check must never do that.
     private fun read(): String? = try {
         val connection = connect()
-        try {
-            connection.connectTimeout = TIMEOUT_MILLIS
-            connection.readTimeout = TIMEOUT_MILLIS
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            // Android's own value would tell GitHub the model and build of the phone.
-            connection.setRequestProperty("User-Agent", "Vesprel")
-            val status = connection.responseCode
-            if (status == HttpURLConnection.HTTP_OK) {
-                connection.inputStream.use { it.readBytes().decodeToString() }
-            } else {
-                Log.i(TAG, "No release read, GitHub answered $status")
-                null
-            }
-        } finally {
-            connection.disconnect()
-        }
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.readBody { it.readBytes().decodeToString() }
     } catch (error: Exception) {
         Log.w(TAG, "No release read", error)
         null
     }
+}
+
+internal fun openConnection(url: String) = URI(url).toURL().openConnection() as HttpURLConnection
+
+/** Reads the body of a successful answer, then closes the connection. Anything else throws. */
+internal fun <T> HttpURLConnection.readBody(read: (InputStream) -> T): T = try {
+    connectTimeout = TIMEOUT_MILLIS
+    readTimeout = TIMEOUT_MILLIS
+    // Android's own value would tell GitHub the model and build of the phone.
+    setRequestProperty("User-Agent", "Vesprel")
+    val status = responseCode
+    if (status != HttpURLConnection.HTTP_OK) throw IOException("GitHub answered $status")
+    inputStream.use(read)
+} finally {
+    disconnect()
 }

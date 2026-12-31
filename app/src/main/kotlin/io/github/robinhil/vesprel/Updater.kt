@@ -1,38 +1,66 @@
 package io.github.robinhil.vesprel
 
+import java.io.File
 import org.json.JSONException
 import org.json.JSONObject
 
 /** A release newer than the installed version, with the two files it must hold. */
 data class Release(val version: String, val apkUrl: String, val sha256Url: String)
 
+/** Where the update stands, for this launch. */
+sealed interface UpdateState {
+    data object None : UpdateState
+
+    data class Available(val release: Release) : UpdateState
+
+    data object Downloading : UpdateState
+
+    /** [apk] is the file of [release] and passed every check: it is ready to be installed. */
+    data class Installing(val release: Release, val apk: File) : UpdateState
+
+    data object Failed : UpdateState
+}
+
 /**
- * Looks once for a release newer than the [installed] version (D006). A check that fails is the
- * same as no update.
+ * Looks once for a release newer than the [installed] version, and downloads it when asked (D006).
+ * A check that fails is the same as no update.
  */
-class Updater(feed: ReleaseFeed, installed: String) {
-    private var observer: ((Release?) -> Unit)? = null
-    private var available: Release? = null
+class Updater(feed: ReleaseFeed, installed: String, private val apks: ApkStore) {
+    private var observer: ((UpdateState) -> Unit)? = null
+    private var state: UpdateState = UpdateState.None
         set(value) {
             field = value
             observer?.invoke(value)
         }
 
     init {
-        feed.latest { body -> available = body?.let { newerRelease(it, installed) } }
+        apks.clear()
+        feed.latest { body ->
+            val release = body?.let { newerRelease(it, installed) }
+            if (release != null) state = UpdateState.Available(release)
+        }
     }
 
-    /** Tells [observer] the update available at once, then when the check answers. */
-    fun observe(observer: (Release?) -> Unit) {
+    /** Downloads and checks the available release. Does nothing when none is waiting. */
+    fun download() {
+        val release = (state as? UpdateState.Available)?.release ?: return
+        state = UpdateState.Downloading
+        apks.fetch(release) { apk ->
+            state = apk?.let { UpdateState.Installing(release, it) } ?: UpdateState.Failed
+        }
+    }
+
+    /** Tells [observer] where the update stands at once, then at each change. */
+    fun observe(observer: (UpdateState) -> Unit) {
         this.observer = observer
-        observer(available)
+        observer(state)
     }
 
     /**
      * Only the current observer can leave: Android may create the next activity, which observes,
      * before it destroys the previous one.
      */
-    fun stopObserving(observer: (Release?) -> Unit) {
+    fun stopObserving(observer: (UpdateState) -> Unit) {
         if (this.observer == observer) this.observer = null
     }
 }
